@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-design-theme="cellophane">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -160,6 +160,258 @@
     .overlay-hanja {
       transition: opacity 0.25s ease, transform 0.25s ease;
     }
+
+    /* =====================================================================
+       디자인 테마 시스템 (설정에서 선택, localStorage 저장)
+       겹친 셀로판(기본) / 꿰맨 체크천 / 파스텔 벤토 / 말랑 파스텔 / 기본 DK
+       ===================================================================== */
+    :root, html[data-design-theme="cellophane"] {
+      --t-bg: #FAF7F9;
+      --t-bg-image:
+        radial-gradient(circle at 12% 8%, rgba(251,163,199,.45) 0 180px, transparent 181px),
+        radial-gradient(circle at 88% 22%, rgba(255,226,77,.40) 0 150px, transparent 151px),
+        radial-gradient(circle at 70% 92%, rgba(155,221,240,.45) 0 190px, transparent 191px);
+      --t-surface: #FFFFFF;
+      --t-surface-soft: #F1E9EE;
+      --t-header: rgba(250,247,249,.96);
+      --t-ink: #3A1030;
+      --t-ink-soft: #5F2F50;
+      --t-ink-faint: #85627A;
+      --t-line: #E6D7DF;
+      --t-accent: #C2185B;
+      --t-accent2: #1F6F8C;
+      --t-accent-soft: #FBE3EE;
+      --t-card-radius: 28px;
+      --t-btn-radius: 999px;
+      --t-input-radius: 16px;
+      --t-shadow: none;
+      --t-card-border: 0 solid transparent;
+      --t-motion: 260ms cubic-bezier(.2,.8,.2,1);
+      --t-card-top-width: 4px; --t-card-top-style: solid; --t-cat-keep: 0%; --t-cat-tint: #FFFFFF;
+    }
+    html[data-design-theme="check"] {
+      --t-bg: #FFF3F7;
+      --t-bg-image:
+        repeating-linear-gradient(0deg, rgba(244,154,193,.28) 0 14px, transparent 14px 28px),
+        repeating-linear-gradient(90deg, rgba(244,154,193,.28) 0 14px, transparent 14px 28px);
+      --t-surface: #FFFFFF;
+      --t-surface-soft: #FFF0F5;
+      --t-header: rgba(255,248,250,.96);
+      --t-ink: #4A1F33;
+      --t-ink-soft: #7A4358;
+      --t-ink-faint: #A97B8C;
+      --t-line: #F4C6D8;
+      --t-accent: #E75480;
+      --t-accent2: #2E9E7B;
+      --t-accent-soft: #FDE7F0;
+      --t-card-radius: 24px;
+      --t-btn-radius: 999px;
+      --t-input-radius: 16px;
+      --t-shadow: 0 4px 14px rgba(231,84,128,.12);
+      --t-card-border: 2px dashed #F49AC1;
+      --t-motion: 260ms cubic-bezier(.2,.8,.2,1);
+      --t-card-top-width: 2px; --t-card-top-style: dashed; --t-cat-keep: 0%; --t-cat-tint: #F49AC1;
+    }
+    html[data-design-theme="bento"] {
+      --t-bg: #C9B8F5;
+      --t-bg-image: radial-gradient(rgba(255,255,255,.35) 1.2px, transparent 1.2px);
+      --t-surface: #FFFFFF;
+      --t-surface-soft: #F1EBFF;
+      --t-header: rgba(255,255,255,.92);
+      --t-ink: #2E1065;
+      --t-ink-soft: #5B4A8A;
+      --t-ink-faint: #8B7BB8;
+      --t-line: #E3D9FB;
+      --t-accent: #FF6B81;
+      --t-accent2: #6C5CE7;
+      --t-accent-soft: #FFE3E9;
+      --t-card-radius: 24px;
+      --t-btn-radius: 999px;
+      --t-input-radius: 16px;
+      --t-shadow: 0 8px 20px rgba(76,45,140,.16);
+      --t-card-border: 0 solid transparent;
+      --t-motion: 260ms cubic-bezier(.2,.8,.2,1);
+      --t-card-top-width: 4px; --t-card-top-style: solid; --t-cat-keep: 55%; --t-cat-tint: #C9B8F5;
+    }
+    html[data-design-theme="mallang"] {
+      --t-bg: #FFF6E9;
+      --t-bg-image: radial-gradient(rgba(255,183,140,.35) 1.4px, transparent 1.4px);
+      --t-surface: #FFFFFF;
+      --t-surface-soft: #FFF1DE;
+      --t-header: rgba(255,251,244,.96);
+      --t-ink: #4A3428;
+      --t-ink-soft: #7A5C4C;
+      --t-ink-faint: #AC8B78;
+      --t-line: #F3DFC8;
+      --t-accent: #FF8FA3;
+      --t-accent2: #7FC8A9;
+      --t-accent-soft: #FFE8EE;
+      --t-card-radius: 28px;
+      --t-btn-radius: 999px;
+      --t-input-radius: 18px;
+      --t-shadow: 0 6px 0 rgba(255,183,140,.35), 0 12px 22px rgba(180,120,70,.14);
+      --t-card-border: 0 solid transparent;
+      --t-motion: 260ms cubic-bezier(.2,.8,.2,1);
+      --t-card-top-width: 4px; --t-card-top-style: solid; --t-cat-keep: 45%; --t-cat-tint: #FFE0C2;
+    }
+    html[data-design-theme="dk"] {
+      --t-bg: #F7F8F4;
+      --t-bg-image: radial-gradient(#e2e4dc 0.7px, transparent 0.7px);
+      --t-surface: #FFFFFF;
+      --t-surface-soft: #F5F5F4;
+      --t-header: rgba(255,255,255,.95);
+      --t-ink: #1A202C;
+      --t-ink-soft: #4A5568;
+      --t-ink-faint: #78716C;
+      --t-line: #E5E7EB;
+      --t-accent: #E11D48;
+      --t-accent2: #2563EB;
+      --t-accent-soft: #FFF1F2;
+      --t-card-radius: 16px;
+      --t-btn-radius: 12px;
+      --t-input-radius: 12px;
+      --t-shadow: 0 2px 6px rgba(26,32,44,.04);
+      --t-card-border: 1.5px solid #E5E7EB;
+      --t-motion: 200ms cubic-bezier(.22,1,.36,1);
+      --t-card-top-width: 4px; --t-card-top-style: solid; --t-cat-keep: 100%; --t-cat-tint: transparent;
+    }
+
+    body {
+      background-color: var(--t-bg);
+      background-image: var(--t-bg-image);
+      background-size: auto;
+      color: var(--t-ink);
+      transition: background-color var(--t-motion), color var(--t-motion);
+    }
+    html[data-design-theme="bento"] body, html[data-design-theme="mallang"] body,
+    html[data-design-theme="dk"] body { background-size: 22px 22px; }
+    html[data-design-theme="check"] body { background-size: auto; }
+
+    header { background: var(--t-header) !important; border-bottom-color: var(--t-line) !important; box-shadow: var(--t-shadow) !important; }
+    html[data-design-theme="cellophane"] .backdrop-blur-md,
+    html[data-design-theme="cellophane"] .backdrop-blur-sm {
+      -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    }
+
+    /* 표면·글자·선 색을 테마 변수로 통일 (기존 유틸리티 클래스 오버라이드) */
+    .bg-white, .bg-white\/95, .bg-white\/90 { background-color: var(--t-surface) !important; }
+    .bg-stone-50, .bg-stone-100 { background-color: var(--t-surface-soft) !important; }
+    .bg-stone-200, .bg-stone-200\/70 { background-color: var(--t-line) !important; }
+    .bg-stone-900 { background-color: var(--t-ink) !important; }
+    .bg-amber-50, .bg-amber-100, .bg-violet-100, .bg-blue-50,
+    .bg-emerald-50, .bg-emerald-100, .bg-rose-50, .bg-rose-50\/70 { background-color: var(--t-accent-soft) !important; }
+    .bg-gradient-to-r { background-image: linear-gradient(to right, var(--t-accent-soft), var(--t-surface-soft)) !important; }
+    .bg-rose-600, .bg-rose-500 { background-color: var(--t-accent) !important; }
+    .bg-violet-600, .bg-blue-600 { background-color: var(--t-accent2) !important; }
+    .bg-emerald-500, .bg-emerald-600 { background-color: var(--t-accent2) !important; }
+    .hover\:bg-rose-700:hover { background-color: var(--t-accent) !important; filter: brightness(.9); }
+    .hover\:bg-violet-700:hover, .hover\:bg-blue-700:hover, .hover\:bg-emerald-700:hover { background-color: var(--t-accent2) !important; filter: brightness(.9); }
+    .hover\:bg-stone-50:hover, .hover\:bg-stone-100:hover, .hover\:bg-white:hover { background-color: var(--t-surface-soft) !important; }
+    .hover\:bg-stone-200:hover { background-color: var(--t-line) !important; }
+    .hover\:bg-stone-800:hover, .hover\:bg-stone-900:hover { background-color: var(--t-ink) !important; filter: brightness(1.25); }
+    .text-stone-900, .text-stone-800 { color: var(--t-ink) !important; }
+    .text-stone-700, .text-stone-600 { color: var(--t-ink-soft) !important; }
+    .text-stone-500, .text-stone-400 { color: var(--t-ink-faint) !important; }
+    .border-stone-100, .border-stone-200, .border-stone-300 { border-color: var(--t-line) !important; }
+    .border-stone-900 { border-color: var(--t-ink) !important; }
+    html[data-design-theme="cellophane"] .border, html[data-design-theme="cellophane"] .border-2,
+    html[data-design-theme="cellophane"] .border-b, html[data-design-theme="cellophane"] .border-t,
+    html[data-design-theme="bento"] .border, html[data-design-theme="mallang"] .border {
+      border-color: transparent !important;
+    }
+    html[data-design-theme="check"] .border, html[data-design-theme="check"] .border-2 {
+      border-style: dashed !important; border-color: #F49AC1 !important;
+    }
+
+    /* 라운드·그림자 */
+    .rounded-2xl, .rounded-3xl { border-radius: var(--t-card-radius) !important; }
+    button.rounded-xl, button.rounded-lg, .rounded-full { border-radius: var(--t-btn-radius) !important; }
+    input.rounded-xl { border-radius: var(--t-input-radius) !important; }
+    .shadow-sm, .shadow-md, .shadow-lg, .shadow-inner { box-shadow: var(--t-shadow) !important; }
+    #modeToggleBtn { min-height: 44px; }
+    html[data-design-theme="cellophane"] #modeToggleBtn { min-height: 54px; }
+
+    /* 한자 카드 */
+    .dk-card {
+      background: var(--t-surface);
+      border: var(--t-card-border);
+      /* 카테고리 색(--card-cat)은 인라인 변수로만 받고, 폭·스타일·테마 팔레트 혼합은 테마 변수가 정한다 */
+      border-top: var(--t-card-top-width, 4px) var(--t-card-top-style, solid) var(--card-cat, transparent);
+      border-top-color: color-mix(in srgb, var(--card-cat, transparent) var(--t-cat-keep, 100%), var(--t-cat-tint, transparent));
+      border-radius: var(--t-card-radius);
+      box-shadow: var(--t-shadow);
+      transition: transform var(--t-motion), box-shadow var(--t-motion);
+    }
+    .dk-card:hover { transform: translateY(-4px); box-shadow: var(--t-shadow); }
+    html[data-design-theme="cellophane"] .dk-card { isolation: isolate; }
+    html[data-design-theme="cellophane"] #hanjaGrid .dk-card::before {
+      content: ""; position: absolute; inset: 0; z-index: -1;
+      border-radius: var(--t-card-radius);
+      transform: translate(7px, 7px) rotate(1.4deg);
+      background: #FBA3C7; mix-blend-mode: multiply;
+      transition: transform var(--t-motion);
+    }
+    html[data-design-theme="cellophane"] #hanjaGrid .dk-card:nth-child(3n+2)::before { background: #FFE24D; transform: translate(-6px, 7px) rotate(-1.2deg); }
+    html[data-design-theme="cellophane"] #hanjaGrid .dk-card:nth-child(3n)::before { background: #9BDDF0; transform: translate(6px, -6px) rotate(1deg); }
+    html[data-design-theme="cellophane"] #hanjaGrid .dk-card:hover::before { transform: translate(10px, 10px) rotate(2deg); }
+    html[data-design-theme="check"] .dk-card::after {
+      content: ""; position: absolute; inset: 5px; border: 1.5px dashed rgba(231,84,128,.45);
+      border-radius: calc(var(--t-card-radius) - 6px); pointer-events: none;
+    }
+
+    /* 모달(책 펼침면) */
+    .book-spread { background: var(--t-surface); border-radius: var(--t-card-radius); box-shadow: var(--t-shadow); }
+    .book-left-page { background: var(--t-surface-soft) !important; }
+    html[data-design-theme="cellophane"] .book-spread { box-shadow: none; }
+    html[data-design-theme="cellophane"] #modalThemeBar { background: linear-gradient(90deg, #FBA3C7, #FFE24D, #9BDDF0) !important; }
+
+    /* 설정 버튼·테마 선택 패널 */
+    #settingsBtn {
+      width: 44px; height: 44px; border-radius: var(--t-btn-radius);
+      background: var(--t-surface-soft); color: var(--t-ink);
+      font-size: 20px; display: flex; align-items: center; justify-content: center;
+      border: none; cursor: pointer; transition: transform var(--t-motion), background var(--t-motion);
+    }
+    #settingsBtn:hover { transform: rotate(30deg); }
+    #settingsModal {
+      position: fixed; inset: 0; z-index: 70; display: flex;
+      align-items: center; justify-content: center; padding: 16px;
+      background: rgba(40, 16, 36, .45);
+    }
+    #settingsModal.hidden { display: none; }
+    .settings-panel {
+      background: var(--t-surface); color: var(--t-ink);
+      border-radius: var(--t-card-radius); box-shadow: var(--t-shadow);
+      width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
+      padding: 22px; animation: modalIn .22s ease-out forwards;
+    }
+    .settings-panel:focus { outline: 3px solid var(--t-accent); outline-offset: 2px; }
+    .settings-panel h2 { font-family: 'Jua', 'Noto Sans KR', sans-serif; font-size: 22px; margin: 0 0 4px; }
+    .settings-panel p { font-size: 13px; color: var(--t-ink-faint); margin: 0 0 16px; }
+    .theme-option {
+      display: flex; align-items: center; gap: 14px; width: 100%;
+      padding: 12px 14px; margin-bottom: 10px; text-align: left;
+      background: var(--t-surface-soft); border: 2px solid transparent;
+      border-radius: var(--t-card-radius); cursor: pointer;
+      transition: border-color var(--t-motion), transform var(--t-motion);
+    }
+    .theme-option:hover { transform: translateY(-2px); }
+    .theme-option.selected { border-color: var(--t-accent); }
+    .theme-swatch { display: flex; flex-shrink: 0; }
+    .theme-swatch span {
+      width: 26px; height: 26px; border-radius: 999px; margin-left: -8px;
+      border: 2px solid #FFFFFF; mix-blend-mode: multiply;
+    }
+    .theme-swatch span:first-child { margin-left: 0; }
+    .theme-option .theme-name { font-family: 'Jua', 'Noto Sans KR', sans-serif; font-size: 16px; color: var(--t-ink); }
+    .theme-option .theme-desc { font-size: 12px; color: var(--t-ink-faint); }
+    .theme-option .theme-check { margin-left: auto; font-size: 18px; color: var(--t-accent); visibility: hidden; }
+    .theme-option.selected .theme-check { visibility: visible; }
+    .settings-close {
+      width: 100%; min-height: 48px; margin-top: 6px; border: none; cursor: pointer;
+      border-radius: var(--t-btn-radius); background: var(--t-accent); color: #FFFFFF;
+      font-family: 'Jua', 'Noto Sans KR', sans-serif; font-size: 16px;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -206,6 +458,7 @@
             <span id="modeToggleIcon">🎯</span>
             <span id="modeToggleText">뜻 맞히기 퀴즈</span>
           </button>
+          <button id="settingsBtn" onclick="openSettings()" title="설정 (디자인 테마)" aria-label="설정 열기">⚙️</button>
         </div>
       </div>
 
@@ -583,6 +836,17 @@
   </div>
 
   <!-- 하단 토스트 메시지 -->
+
+  <!-- 설정: 디자인 테마 선택 -->
+  <div id="settingsModal" class="hidden" onclick="handleSettingsBackdrop(event)">
+    <div class="settings-panel" id="settingsPanel" role="dialog" aria-modal="true" aria-label="설정" tabindex="-1">
+      <h2>⚙️ 설정</h2>
+      <p>디자인 테마를 골라 보세요. 고른 테마는 다음에 열어도 그대로 유지돼요.</p>
+      <div id="themeOptions"></div>
+      <button class="settings-close" onclick="closeSettings()">닫기</button>
+    </div>
+  </div>
+
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full bg-stone-900 text-white text-xs sm:text-sm font-bold shadow-lg transition-all"></div>
 
   <!-- ==================== JavaScript ==================== -->
@@ -1309,6 +1573,48 @@
     const ACTIVE_CHOSUNG = new Set(HANJA_LIST.map(h => h.chosung));
     const HANJA_BY_CHAR = Object.fromEntries(HANJA_LIST.map(h => [h.char, h]));
 
+
+    // --- 디자인 테마 (설정에서 선택, 같은 저장 객체에 designTheme 필드로 보관) ---
+    const DESIGN_THEMES = [
+      { id: 'cellophane', name: '겹친 셀로판', desc: '맑은 색 판이 어긋나게 겹치는 경쾌한 화면', swatch: ['#FBA3C7', '#FFE24D', '#9BDDF0'] },
+      { id: 'check', name: '꿰맨 체크천', desc: '분홍 체크무늬 천에 점선 바느질 테두리', swatch: ['#F49AC1', '#FFF0F5', '#A8E6CF'] },
+      { id: 'bento', name: '파스텔 벤토', desc: '연보라 바탕에 흰 벤토 박스와 산딸기 분홍', swatch: ['#C9B8F5', '#FF6B81', '#FFFFFF'] },
+      { id: 'mallang', name: '말랑 파스텔', desc: '크림 바탕에 젤리 같은 그림자와 알약 버튼', swatch: ['#FFF6E9', '#FF8FA3', '#7FC8A9'] },
+      { id: 'dk', name: '기본 DK', desc: '종이 바탕에 테마별 원색, 그림 사전 기본 모습', swatch: ['#2563EB', '#16A34A', '#E11D48'] },
+    ];
+    function applyDesignTheme() {
+      document.documentElement.setAttribute('data-design-theme', state.designTheme);
+    }
+    function renderThemeOptions() {
+      document.getElementById('themeOptions').innerHTML = DESIGN_THEMES.map(t => `
+        <button class="theme-option${t.id === state.designTheme ? ' selected' : ''}" onclick="selectDesignTheme('${t.id}')">
+          <span class="theme-swatch">${t.swatch.map(c => `<span style="background:${c}"></span>`).join('')}</span>
+          <span><span class="theme-name">${t.name}</span><br><span class="theme-desc">${t.desc}</span></span>
+          <span class="theme-check">✓</span>
+        </button>`).join('');
+    }
+    function openSettings() {
+      renderThemeOptions();
+      document.getElementById('settingsModal').classList.remove('hidden');
+      document.getElementById('settingsPanel').focus();
+    }
+    function closeSettings() {
+      const modal = document.getElementById('settingsModal');
+      if (modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      document.getElementById('settingsBtn').focus();
+    }
+    function handleSettingsBackdrop(e) { if (e.target.id === 'settingsModal') closeSettings(); }
+    function selectDesignTheme(id) {
+      if (!DESIGN_THEMES.some(t => t.id === id)) return;
+      state.designTheme = id;
+      applyDesignTheme();
+      renderThemeOptions();
+      saveState();
+      const selected = document.querySelector('#themeOptions .theme-option.selected');
+      if (selected && !document.getElementById('settingsModal').classList.contains('hidden')) selected.focus();
+    }
+
     // =========================================================================
     // 2. 상태 관리 & 안전한 localStorage
     // =========================================================================
@@ -1332,6 +1638,7 @@
       daily: { date: '', ids: [] },
       dailyGoal: 5,
       currentHanjaId: null,
+      designTheme: 'cellophane', // 디자인 테마 (설정에서 선택)
       showOverlay: false,
     };
 
@@ -1350,6 +1657,7 @@
           state.wrongIds = new Set(parsed.wrongIds || []);
           state.streak = parsed.streak || { lastDate: '', count: 0 };
           state.daily = parsed.daily || { date: '', ids: [] };
+          if (DESIGN_THEMES.some(t => t.id === parsed.designTheme)) state.designTheme = parsed.designTheme;
           state.learned.forEach(id => {
             if (!state.srs[id]) state.srs[id] = { stage: 3, due: addDaysStr(todayStr(), 1) };
           });
@@ -1371,6 +1679,7 @@
           wrongIds: [...state.wrongIds],
           streak: state.streak,
           daily: state.daily,
+          designTheme: state.designTheme,
         }));
       } catch (e) {}
     }
@@ -1683,7 +1992,7 @@
         const isLearned = state.learned.has(h.id);
         const isStarred = state.starred.has(h.id);
         return `
-          <div onclick="openModal(${h.id})" class="dk-card rounded-2xl p-3 flex flex-col justify-between cursor-pointer relative group" style="border-top: 4px solid ${theme.color};">
+          <div onclick="openModal(${h.id})" class="dk-card rounded-2xl p-3 flex flex-col justify-between cursor-pointer relative group" style="--card-cat: ${theme.color};">
             <!-- 상단 배지 -->
             <div class="flex items-center justify-between gap-1 mb-2">
               <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md truncate" style="background:${theme.bgSoft}; color:${theme.color};">${theme.name}</span>
@@ -2408,6 +2717,7 @@
 
     // 키보드 단축키 (ESC 닫기, 좌우 화살표 이동)
     window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.getElementById('settingsModal').classList.contains('hidden')) { closeSettings(); return; }
       const modalOpen = !document.getElementById('detailModal').classList.contains('hidden');
       if (!modalOpen) return;
       if (e.key === 'Escape') closeModal();
@@ -2420,6 +2730,7 @@
     // =========================================================================
     window.addEventListener('load', () => {
       loadState();
+      applyDesignTheme();
       initTodayPicks();
       document.getElementById('speedLabel').textContent = state.speed === 0.9 ? '보통 0.9x' : '천천히 0.72x';
       document.getElementById('sfxIcon').textContent = state.sfxOn ? '🔔' : '🔕';
