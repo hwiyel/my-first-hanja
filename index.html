@@ -187,6 +187,7 @@
       --t-shadow: none;
       --t-card-border: 0 solid transparent;
       --t-motion: 260ms cubic-bezier(.2,.8,.2,1);
+      --t-card-top-width: 4px; --t-card-top-style: solid; --t-cat-keep: 0%; --t-cat-tint: #FFFFFF;
     }
     html[data-design-theme="check"] {
       --t-bg: #FFF3F7;
@@ -209,6 +210,7 @@
       --t-shadow: 0 4px 14px rgba(231,84,128,.12);
       --t-card-border: 2px dashed #F49AC1;
       --t-motion: 260ms cubic-bezier(.2,.8,.2,1);
+      --t-card-top-width: 2px; --t-card-top-style: dashed; --t-cat-keep: 0%; --t-cat-tint: #F49AC1;
     }
     html[data-design-theme="bento"] {
       --t-bg: #C9B8F5;
@@ -229,6 +231,7 @@
       --t-shadow: 0 8px 20px rgba(76,45,140,.16);
       --t-card-border: 0 solid transparent;
       --t-motion: 260ms cubic-bezier(.2,.8,.2,1);
+      --t-card-top-width: 4px; --t-card-top-style: solid; --t-cat-keep: 55%; --t-cat-tint: #C9B8F5;
     }
     html[data-design-theme="mallang"] {
       --t-bg: #FFF6E9;
@@ -249,6 +252,7 @@
       --t-shadow: 0 6px 0 rgba(255,183,140,.35), 0 12px 22px rgba(180,120,70,.14);
       --t-card-border: 0 solid transparent;
       --t-motion: 260ms cubic-bezier(.2,.8,.2,1);
+      --t-card-top-width: 4px; --t-card-top-style: solid; --t-cat-keep: 45%; --t-cat-tint: #FFE0C2;
     }
     html[data-design-theme="dk"] {
       --t-bg: #F7F8F4;
@@ -269,6 +273,7 @@
       --t-shadow: 0 2px 6px rgba(26,32,44,.04);
       --t-card-border: 1.5px solid #E5E7EB;
       --t-motion: 200ms cubic-bezier(.22,1,.36,1);
+      --t-card-top-width: 4px; --t-card-top-style: solid; --t-cat-keep: 100%; --t-cat-tint: transparent;
     }
 
     body {
@@ -330,12 +335,15 @@
     .dk-card {
       background: var(--t-surface);
       border: var(--t-card-border);
+      /* 카테고리 색(--card-cat)은 인라인 변수로만 받고, 폭·스타일·테마 팔레트 혼합은 테마 변수가 정한다 */
+      border-top: var(--t-card-top-width, 4px) var(--t-card-top-style, solid) var(--card-cat, transparent);
+      border-top-color: color-mix(in srgb, var(--card-cat, transparent) var(--t-cat-keep, 100%), var(--t-cat-tint, transparent));
       border-radius: var(--t-card-radius);
       box-shadow: var(--t-shadow);
       transition: transform var(--t-motion), box-shadow var(--t-motion);
     }
     .dk-card:hover { transform: translateY(-4px); box-shadow: var(--t-shadow); }
-    html[data-design-theme="cellophane"] .dk-card { border-top-color: transparent !important; isolation: isolate; }
+    html[data-design-theme="cellophane"] .dk-card { isolation: isolate; }
     html[data-design-theme="cellophane"] #hanjaGrid .dk-card::before {
       content: ""; position: absolute; inset: 0; z-index: -1;
       border-radius: var(--t-card-radius);
@@ -346,7 +354,6 @@
     html[data-design-theme="cellophane"] #hanjaGrid .dk-card:nth-child(3n+2)::before { background: #FFE24D; transform: translate(-6px, 7px) rotate(-1.2deg); }
     html[data-design-theme="cellophane"] #hanjaGrid .dk-card:nth-child(3n)::before { background: #9BDDF0; transform: translate(6px, -6px) rotate(1deg); }
     html[data-design-theme="cellophane"] #hanjaGrid .dk-card:hover::before { transform: translate(10px, 10px) rotate(2deg); }
-    html[data-design-theme="check"] .dk-card { border-top: 2px dashed #F49AC1 !important; }
     html[data-design-theme="check"] .dk-card::after {
       content: ""; position: absolute; inset: 5px; border: 1.5px dashed rgba(231,84,128,.45);
       border-radius: calc(var(--t-card-radius) - 6px); pointer-events: none;
@@ -378,6 +385,7 @@
       width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
       padding: 22px; animation: modalIn .22s ease-out forwards;
     }
+    .settings-panel:focus { outline: 3px solid var(--t-accent); outline-offset: 2px; }
     .settings-panel h2 { font-family: 'Jua', 'Noto Sans KR', sans-serif; font-size: 22px; margin: 0 0 4px; }
     .settings-panel p { font-size: 13px; color: var(--t-ink-faint); margin: 0 0 16px; }
     .theme-option {
@@ -831,7 +839,7 @@
 
   <!-- 설정: 디자인 테마 선택 -->
   <div id="settingsModal" class="hidden" onclick="handleSettingsBackdrop(event)">
-    <div class="settings-panel" role="dialog" aria-label="설정">
+    <div class="settings-panel" id="settingsPanel" role="dialog" aria-modal="true" aria-label="설정" tabindex="-1">
       <h2>⚙️ 설정</h2>
       <p>디자인 테마를 골라 보세요. 고른 테마는 다음에 열어도 그대로 유지돼요.</p>
       <div id="themeOptions"></div>
@@ -1585,8 +1593,17 @@
           <span class="theme-check">✓</span>
         </button>`).join('');
     }
-    function openSettings() { renderThemeOptions(); document.getElementById('settingsModal').classList.remove('hidden'); }
-    function closeSettings() { document.getElementById('settingsModal').classList.add('hidden'); }
+    function openSettings() {
+      renderThemeOptions();
+      document.getElementById('settingsModal').classList.remove('hidden');
+      document.getElementById('settingsPanel').focus();
+    }
+    function closeSettings() {
+      const modal = document.getElementById('settingsModal');
+      if (modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      document.getElementById('settingsBtn').focus();
+    }
     function handleSettingsBackdrop(e) { if (e.target.id === 'settingsModal') closeSettings(); }
     function selectDesignTheme(id) {
       if (!DESIGN_THEMES.some(t => t.id === id)) return;
@@ -1594,6 +1611,8 @@
       applyDesignTheme();
       renderThemeOptions();
       saveState();
+      const selected = document.querySelector('#themeOptions .theme-option.selected');
+      if (selected && !document.getElementById('settingsModal').classList.contains('hidden')) selected.focus();
     }
 
     // =========================================================================
@@ -1973,7 +1992,7 @@
         const isLearned = state.learned.has(h.id);
         const isStarred = state.starred.has(h.id);
         return `
-          <div onclick="openModal(${h.id})" class="dk-card rounded-2xl p-3 flex flex-col justify-between cursor-pointer relative group" style="border-top: 4px solid ${theme.color};">
+          <div onclick="openModal(${h.id})" class="dk-card rounded-2xl p-3 flex flex-col justify-between cursor-pointer relative group" style="--card-cat: ${theme.color};">
             <!-- 상단 배지 -->
             <div class="flex items-center justify-between gap-1 mb-2">
               <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md truncate" style="background:${theme.bgSoft}; color:${theme.color};">${theme.name}</span>
@@ -2698,6 +2717,7 @@
 
     // 키보드 단축키 (ESC 닫기, 좌우 화살표 이동)
     window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.getElementById('settingsModal').classList.contains('hidden')) { closeSettings(); return; }
       const modalOpen = !document.getElementById('detailModal').classList.contains('hidden');
       if (!modalOpen) return;
       if (e.key === 'Escape') closeModal();
