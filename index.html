@@ -970,6 +970,22 @@
           <button class="auth-main-btn" id="pinSubmitBtn" type="submit">들어가기</button>
         </form>
       </div>
+      <div id="pinChangeScreen" class="hidden">
+        <div style="font-size:44px">🔑</div>
+        <h2>가족 PIN을 바꿔 주세요</h2>
+        <p class="auth-sub">기본 PIN(0000)으로는 프로필 화면에 들어갈 수 없어요.<br>우리 가족만 아는 PIN으로 먼저 바꿔 주세요.</p>
+        <form class="profile-form" onsubmit="submitForcedPinChange(event)">
+          <label for="forcedPinCurrent">지금 PIN</label>
+          <input id="forcedPinCurrent" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="0000">
+          <label for="forcedPinNew">새 PIN (숫자 4~8자리)</label>
+          <input id="forcedPinNew" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8">
+          <label for="forcedPinConfirm">새 PIN 한 번 더</label>
+          <input id="forcedPinConfirm" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8">
+          <p class="auth-error" id="forcedPinError"></p>
+          <button class="auth-main-btn" id="forcedPinSubmitBtn" type="submit">PIN 바꾸고 계속하기</button>
+        </form>
+        <button class="auth-sub-btn" onclick="logout()">로그아웃</button>
+      </div>
       <div id="profileScreen" class="hidden">
         <h2>누가 공부할까요?</h2>
         <p class="auth-sub" id="profileSub">아이 프로필을 골라 주세요. 진도는 프로필마다 따로 저장돼요.</p>
@@ -2873,9 +2889,13 @@
     let serverMode = false;
     let currentProfile = null;
     let progressVersion = 0;
-    let saveTimer = null;
-    let saveInFlight = false;
-    let saveQueued = false;
+    // 저장은 프로필별로 따로 줄 세운다. 프로필을 바꾼 뒤 늦게 온 응답이
+    // 지금 화면(다른 아이)의 상태에 섞이지 않게 하기 위해서다.
+    const progressVersions = {};   // profileId -> 서버 버전
+    const pendingProgress = {};    // profileId -> 아직 서버에 못 보낸 상태 스냅샷
+    const saveTimers = {};         // profileId -> 디바운스 타이머
+    const savePromises = {};       // profileId -> 진행 중인 저장 Promise
+    let profileSelectionSeq = 0;
     const PROFILE_EMOJIS = ['🐣', '🦊', '🐰', '🐼', '🦁', '🐸', '🦄', '🚀', '⚽', '🎨'];
     const PROFILE_COLORS = ['#FDE68A', '#FBCFE8', '#BFDBFE', '#BBF7D0', '#DDD6FE', '#FED7AA', '#A5F3FC', '#FECACA'];
     let profileFormState = null;
@@ -2899,21 +2919,27 @@
     function readCache(profileId) {
       try { return JSON.parse(localStorage.getItem(cacheKey(profileId)) || 'null'); } catch (e) { return null; }
     }
-    function writeCache(dirty) {
-      if (!currentProfile) return;
+    function writeCacheFor(profileId, snapshot, baseVersion, dirty) {
       try {
-        localStorage.setItem(cacheKey(currentProfile.id), JSON.stringify({
-          state: serializeState(), baseVersion: progressVersion, dirty: !!dirty,
+        localStorage.setItem(cacheKey(profileId), JSON.stringify({
+          state: snapshot, baseVersion: baseVersion || 0, dirty: !!dirty,
         }));
       } catch (e) {}
+    }
+    function writeCache(dirty) {
+      if (!currentProfile) return;
+      writeCacheFor(currentProfile.id, serializeState(), progressVersion, dirty);
     }
 
     function showAuthScreen(which) {
       document.getElementById('authOverlay').classList.remove('hidden');
       document.getElementById('pinScreen').classList.toggle('hidden', which !== 'pin');
+      document.getElementById('pinChangeScreen').classList.toggle('hidden', which !== 'pinchange');
       document.getElementById('profileScreen').classList.toggle('hidden', which !== 'profiles');
       if (which === 'pin') setTimeout(() => document.getElementById('pinInput').focus(), 50);
+      if (which === 'pinchange') setTimeout(() => document.getElementById('forcedPinCurrent').focus(), 50);
     }
+    function mustChangePin(data) { return !!(data && (data.must_change_pin || data.pin_is_default)); }
     function hideAuthScreen() { document.getElementById('authOverlay').classList.add('hidden'); }
 
     async function submitPin(e) {
@@ -2927,7 +2953,7 @@
         const { status, data } = await api('/api/login', { method: 'POST', body: JSON.stringify({ pin }) });
         if (status === 200 && data.ok) {
           document.getElementById('pinInput').value = '';
-          if (data.pin_is_default) showToast('기본 PIN(0000)이에요. 설정에서 가족 PIN을 바꿔 주세요 🔑');
+          if (mustChangePin(data)) { showAuthScreen('pinchange'); return; }
           await showProfileScreen();
         } else if (status === 429) {
           err.textContent = '시도가 너무 많아요. 5분 뒤에 다시 해 주세요.';
@@ -2941,8 +2967,46 @@
       }
     }
 
+    async function submitForcedPinChange(e) {
+      e.preventDefault();
+      const current = document.getElementById('forcedPinCurrent').value.trim();
+      const next = document.getElementById('forcedPinNew').value.trim();
+      const confirm = document.getElementById('forcedPinConfirm').value.trim();
+      const err = document.getElementById('forcedPinError');
+      const btn = document.getElementById('forcedPinSubmitBtn');
+      err.textContent = '';
+      if (!/^\d{4,8}$/.test(next)) { err.textContent = '새 PIN은 숫자 4~8자리여야 해요.'; return; }
+      if (next === '0000') { err.textContent = '기본 PIN(0000)은 쓸 수 없어요. 다른 PIN을 정해 주세요.'; return; }
+      if (next !== confirm) { err.textContent = '새 PIN이 서로 달라요. 다시 확인해 주세요.'; return; }
+      btn.disabled = true;
+      try {
+        const { status, data } = await api('/api/pin/change', {
+          method: 'POST', body: JSON.stringify({ current_pin: current, new_pin: next }),
+        });
+        if (data.ok) {
+          document.getElementById('forcedPinCurrent').value = '';
+          document.getElementById('forcedPinNew').value = '';
+          document.getElementById('forcedPinConfirm').value = '';
+          showToast('가족 PIN을 바꿨어요 🔑');
+          await showProfileScreen();
+        } else if (status === 401) {
+          err.textContent = '지금 PIN이 맞지 않아요.';
+        } else {
+          err.textContent = 'PIN을 바꾸지 못했어요. 다시 해 주세요.';
+        }
+      } catch (ex) {
+        err.textContent = '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     async function showProfileScreen() {
-      if (currentProfile) { clearTimeout(saveTimer); await pushProgress(); }
+      if (currentProfile) {
+        const profileId = currentProfile.id;
+        queueProgressSave(profileId, serializeState(), 0);
+        await pushProgress(profileId);
+      }
       showAuthScreen('profiles');
       document.getElementById('profileFormWrap').classList.add('hidden');
       profileFormState = null;
@@ -2951,6 +3015,7 @@
       try {
         const { status, data } = await api('/api/profiles');
         if (status === 401) { showAuthScreen('pin'); return; }
+        if (status === 403 && mustChangePin(data)) { showAuthScreen('pinchange'); return; }
         const profiles = data.profiles || [];
         document.getElementById('profileSub').textContent = profiles.length
           ? '아이 프로필을 골라 주세요. 진도는 프로필마다 따로 저장돼요.'
@@ -3090,12 +3155,18 @@
     async function selectProfile(profileId) {
       const profile = (window._profiles || []).find(pr => pr.id === profileId);
       if (!profile) return;
+      const selectionSeq = ++profileSelectionSeq;
       currentProfile = profile;
+      if (savePromises[profileId]) await savePromises[profileId];
+      if (selectionSeq !== profileSelectionSeq || !currentProfile || currentProfile.id !== profileId) return;
       const cache = readCache(profileId);
       try {
         const { status, data } = await api(`/api/profiles/${profileId}/progress`);
+        if (selectionSeq !== profileSelectionSeq || !currentProfile || currentProfile.id !== profileId) return;
         if (status === 401) { currentProfile = null; showAuthScreen('pin'); return; }
+        if (status === 403 && mustChangePin(data)) { currentProfile = null; showAuthScreen('pinchange'); return; }
         progressVersion = data.version || 0;
+        progressVersions[profileId] = progressVersion;
         if (cache && cache.dirty && cache.baseVersion === progressVersion) {
           applyParsedState(cache.state);
           saveProgressSoon(0);
@@ -3109,6 +3180,7 @@
       } catch (ex) {
         // 오프라인: 로컬 캐시로 계속 공부하고, 연결되면 저장한다
         progressVersion = cache ? (cache.baseVersion || 0) : 0;
+        progressVersions[profileId] = progressVersion;
         applyParsedState(cache ? cache.state : {});
         showToast('서버에 연결이 안 돼요. 이 기기에 저장해 둘게요.');
       }
@@ -3126,59 +3198,123 @@
       renderAllDict();
     }
 
-    function saveProgressSoon(delay = 800) {
-      writeCache(true);
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(pushProgress, delay);
+    function queueProgressSave(profileId, snapshot, delay = 800) {
+      pendingProgress[profileId] = snapshot;
+      writeCacheFor(profileId, snapshot, progressVersions[profileId] || 0, true);
+      clearTimeout(saveTimers[profileId]);
+      saveTimers[profileId] = setTimeout(() => pushProgress(profileId), delay);
     }
 
-    async function pushProgress() {
+    function saveProgressSoon(delay = 800) {
       if (!serverMode || !currentProfile) return;
-      if (saveInFlight) { saveQueued = true; return; }
-      saveInFlight = true;
-      const profileId = currentProfile.id;
-      try {
-        const { status, data } = await api(`/api/profiles/${profileId}/progress`, {
-          method: 'PUT',
-          body: JSON.stringify({ state: serializeState(), base_version: progressVersion }),
-        });
-        if (status === 200 && data.ok) {
-          progressVersion = data.version;
-          if (currentProfile && currentProfile.id === profileId) writeCache(false);
-        } else if (status === 409) {
-          // 다른 기기에서 먼저 저장됨: 병합해서 다시 저장
-          progressVersion = data.version || 0;
-          applyParsedState(mergeProgress(serializeState(), data.state || {}));
-          applyDesignTheme();
-          renderAllDict();
-          saveQueued = true;
-        } else if (status === 401) {
-          showToast('로그인이 풀렸어요. 다시 로그인해 주세요.');
-          showAuthScreen('pin');
-        }
-      } catch (ex) {
-        // 오프라인: 캐시에 dirty로 남아 있고 online 이벤트에서 재시도한다
-      } finally {
-        saveInFlight = false;
-        if (saveQueued) { saveQueued = false; saveProgressSoon(300); }
-      }
+      queueProgressSave(currentProfile.id, serializeState(), delay);
     }
-    window.addEventListener('online', () => { if (serverMode && currentProfile) pushProgress(); });
+
+    function pushProgress(profileId) {
+      if (!serverMode) return Promise.resolve();
+      const targetId = profileId != null ? profileId : (currentProfile && currentProfile.id);
+      if (targetId == null) return Promise.resolve();
+      if (savePromises[targetId]) return savePromises[targetId];
+      if (!pendingProgress[targetId]) {
+        if (!currentProfile || currentProfile.id !== targetId) return Promise.resolve();
+        pendingProgress[targetId] = serializeState();
+      }
+      const promise = (async () => {
+        let conflicts = 0;
+        while (pendingProgress[targetId]) {
+          const snapshot = pendingProgress[targetId];
+          delete pendingProgress[targetId];
+          const baseVersion = progressVersions[targetId] != null
+            ? progressVersions[targetId]
+            : (currentProfile && currentProfile.id === targetId ? progressVersion : 0);
+          let status, data;
+          try {
+            ({ status, data } = await api(`/api/profiles/${targetId}/progress`, {
+              method: 'PUT',
+              body: JSON.stringify({ state: snapshot, base_version: baseVersion }),
+            }));
+          } catch (ex) {
+            // 오프라인: 보낸 스냅샷을 되돌려 두고 online 이벤트에서 재시도한다.
+            if (!pendingProgress[targetId]) pendingProgress[targetId] = snapshot;
+            writeCacheFor(targetId, pendingProgress[targetId], baseVersion, true);
+            break;
+          }
+          const isCurrent = !!(currentProfile && currentProfile.id === targetId);
+          if (status === 200 && data.ok) {
+            progressVersions[targetId] = data.version;
+            if (isCurrent) progressVersion = data.version;
+            if (!pendingProgress[targetId]) {
+              writeCacheFor(targetId, snapshot, data.version, false);
+            }
+          } else if (status === 409) {
+            // 다른 기기에서 먼저 저장됨. 지금 화면이 같은 아이일 때만 화면에
+            // 병합 결과를 적용하고, 다른 아이로 바뀌었으면 그 프로필의
+            // 스냅샷끼리만 병합해 다시 저장한다(화면 상태는 건드리지 않음).
+            progressVersions[targetId] = data.version || 0;
+            if (isCurrent) progressVersion = progressVersions[targetId];
+            const local = pendingProgress[targetId] || (isCurrent ? serializeState() : snapshot);
+            const merged = mergeProgress(local, data.state || {});
+            pendingProgress[targetId] = merged;
+            writeCacheFor(targetId, merged, progressVersions[targetId], true);
+            if (isCurrent) {
+              applyParsedState(merged);
+              applyDesignTheme();
+              renderAllDict();
+            }
+            conflicts += 1;
+            if (conflicts >= 5) {
+              clearTimeout(saveTimers[targetId]);
+              saveTimers[targetId] = setTimeout(() => pushProgress(targetId), 3000);
+              break;
+            }
+          } else {
+            if (!pendingProgress[targetId]) pendingProgress[targetId] = snapshot;
+            writeCacheFor(targetId, pendingProgress[targetId], baseVersion, true);
+            if (isCurrent && status === 401) {
+              showToast('로그인이 풀렸어요. 다시 로그인해 주세요.');
+              showAuthScreen('pin');
+            } else if (isCurrent && status === 403 && mustChangePin(data)) {
+              showAuthScreen('pinchange');
+            }
+            break;
+          }
+        }
+      })();
+      savePromises[targetId] = promise;
+      promise.finally(() => {
+        if (savePromises[targetId] === promise) delete savePromises[targetId];
+      });
+      return promise;
+    }
+    window.addEventListener('online', () => {
+      if (!serverMode) return;
+      Object.keys(pendingProgress).forEach(id => pushProgress(Number(id)));
+      if (currentProfile && !pendingProgress[currentProfile.id]) pushProgress(currentProfile.id);
+    });
     window.addEventListener('beforeunload', () => {
       if (serverMode && currentProfile) {
-        writeCache(true);
+        const profileId = currentProfile.id;
+        const snapshot = pendingProgress[profileId] || serializeState();
+        writeCacheFor(profileId, snapshot, progressVersions[profileId] || progressVersion || 0, true);
         try {
-          fetch(`/api/profiles/${currentProfile.id}/progress`, {
+          fetch(`/api/profiles/${profileId}/progress`, {
             method: 'PUT', credentials: 'same-origin', keepalive: true,
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ state: serializeState(), base_version: progressVersion }),
+            body: JSON.stringify({
+              state: snapshot,
+              base_version: progressVersions[profileId] != null ? progressVersions[profileId] : progressVersion,
+            }),
           });
         } catch (e) {}
       }
     });
 
     async function logout() {
-      if (serverMode && currentProfile) { writeCache(true); await pushProgress(); }
+      if (serverMode && currentProfile) {
+        const profileId = currentProfile.id;
+        queueProgressSave(profileId, serializeState(), 0);
+        await pushProgress(profileId);
+      }
       try { await api('/api/logout', { method: 'POST', body: '{}' }); } catch (e) {}
       currentProfile = null;
       renderProfileChip();
@@ -3191,6 +3327,7 @@
       const next = document.getElementById('pinNew').value.trim();
       const hint = document.getElementById('pinChangeHint');
       if (!/^\d{4,8}$/.test(next)) { hint.textContent = '새 PIN은 숫자 4~8자리여야 해요.'; return; }
+      if (next === '0000') { hint.textContent = '기본 PIN(0000)은 쓸 수 없어요.'; return; }
       try {
         const { status, data } = await api('/api/pin/change', {
           method: 'POST', body: JSON.stringify({ current_pin: current, new_pin: next }),
@@ -3223,8 +3360,8 @@
       try {
         const { data } = await api('/api/session');
         if (data.authenticated) {
-          if (data.pin_is_default) showToast('기본 PIN(0000)이에요. 설정에서 가족 PIN을 바꿔 주세요 🔑');
-          await showProfileScreen();
+          if (mustChangePin(data)) showAuthScreen('pinchange');
+          else await showProfileScreen();
         } else {
           showAuthScreen('pin');
         }

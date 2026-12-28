@@ -7,7 +7,7 @@ kids-study-chart와 같은 방식: 개인 서버(NAS·홈서버·VPS)에 Docker�
 - GET  /api/health                    -> {"ok": true, "app": "my-first-hanja"}
 - POST /api/login        {pin}        -> 세션 쿠키 발급 (시도 횟수 제한 있음)
 - POST /api/logout                    -> 세션 삭제
-- GET  /api/session                   -> {"authenticated": bool, "pin_is_default": bool}
+- GET  /api/session                   -> {"authenticated": bool, "must_change_pin": bool}
 - POST /api/pin/change   {current_pin, new_pin}
 - GET  /api/profiles                  -> 프로필 목록 (외운 글자 수 포함)
 - POST /api/profiles     {name, emoji, color}
@@ -19,8 +19,10 @@ kids-study-chart와 같은 방식: 개인 서버(NAS·홈서버·VPS)에 Docker�
     최신 진도를 덮지 않게). 클라이언트는 병합 후 다시 저장한다.
 
 가족 PIN은 평문으로 저장하지 않는다. PBKDF2-HMAC-SHA256 해시(랜덤 솔트)로
-저장하고, 세션 토큰도 해시로만 저장한다. 기본 PIN은 0000이며 첫 로그인 후
-설정에서 바꾸는 것을 권장한다.
+저장하고, 세션 토큰도 해시로만 저장한다. 기본 PIN은 0000이며, 바꾸기 전에는
+PIN 변경·로그아웃 외의 API를 사용할 수 없다.
+세션 쿠키는 HTTPS 요청(또는 X-Forwarded-Proto: https)에서 Secure로 발급되며,
+환경변수 COOKIE_SECURE=1로 강제할 수 있다.
 
 DB 파일 경로는 환경변수 DB_PATH로 바꿀 수 있다. (기본값: /data/hanja_dict.db)
 """
@@ -55,8 +57,6 @@ app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
 
 _DB_INIT_LOCK = threading.RLock()
 _DB_READY: set[str] = set()
-_LOGIN_FAILS: dict[str, list[float]] = {}
-_LOGIN_LOCK = threading.Lock()
 
 
 def db_path() -> str:
@@ -99,6 +99,13 @@ def init_db() -> None:
                 created_at TEXT NOT NULL,
                 expires_at REAL NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS login_failures (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ip TEXT NOT NULL,
+                failed_at REAL NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_login_failures_ip_time
+                ON login_failures(ip, failed_at);
             """
         )
         conn.commit()
@@ -197,22 +204,64 @@ def require_auth(conn):
     return None
 
 
-def login_rate_limited(ip: str) -> bool:
+def require_pin_changed(conn):
+    """인증 + 기본 PIN 변경 완료를 요구한다. PIN 변경/로그아웃에는 쓰지 않는다."""
+    denied = require_auth(conn)
+    if denied:
+        return denied
+    if pin_is_default(conn):
+        return jsonify({"ok": False, "error": "must_change_pin", "must_change_pin": True}), 403
+    return None
+
+
+def cookie_secure() -> bool:
+    forced = os.environ.get("COOKIE_SECURE", "").strip().lower()
+    if forced in ("1", "true", "yes", "on"):
+        return True
+    forwarded_proto = request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower()
+    return bool(request.is_secure or forwarded_proto == "https")
+
+
+def _prune_login_failures(conn, ip: str, now: float) -> None:
+    conn.execute(
+        "DELETE FROM login_failures WHERE ip=? AND failed_at <= ?",
+        (ip, now - LOGIN_WINDOW_SEC),
+    )
+
+
+def login_rate_limited(conn, ip: str) -> bool:
+    """실패 기록을 SQLite에 두어 Gunicorn worker끼리 제한을 공유한다."""
     now = time.time()
-    with _LOGIN_LOCK:
-        fails = [t for t in _LOGIN_FAILS.get(ip, []) if now - t < LOGIN_WINDOW_SEC]
-        _LOGIN_FAILS[ip] = fails
-        return len(fails) >= LOGIN_MAX_FAILS
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        _prune_login_failures(conn, ip, now)
+        row = conn.execute(
+            "SELECT COUNT(*) AS n FROM login_failures WHERE ip=?", (ip,)
+        ).fetchone()
+        conn.commit()
+        return row["n"] >= LOGIN_MAX_FAILS
+    except Exception:
+        conn.rollback()
+        raise
 
 
-def record_login_fail(ip: str) -> None:
-    with _LOGIN_LOCK:
-        _LOGIN_FAILS.setdefault(ip, []).append(time.time())
+def record_login_fail(conn, ip: str) -> None:
+    now = time.time()
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        _prune_login_failures(conn, ip, now)
+        conn.execute(
+            "INSERT INTO login_failures(ip, failed_at) VALUES(?, ?)", (ip, now)
+        )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
 
 
-def clear_login_fails(ip: str) -> None:
-    with _LOGIN_LOCK:
-        _LOGIN_FAILS.pop(ip, None)
+def clear_login_fails(conn, ip: str) -> None:
+    conn.execute("DELETE FROM login_failures WHERE ip=?", (ip,))
+    conn.commit()
 
 
 # ---------------------------------------------------------------- 공통
@@ -313,20 +362,25 @@ def health():
 @app.post("/api/login")
 def login():
     ip = request.remote_addr or "unknown"
-    if login_rate_limited(ip):
-        return jsonify({"ok": False, "error": "too_many_attempts"}), 429
     conn = connect()
     try:
+        if login_rate_limited(conn, ip):
+            return jsonify({"ok": False, "error": "too_many_attempts"}), 429
         if not pin_matches(conn, json_body().get("pin")):
-            record_login_fail(ip)
+            record_login_fail(conn, ip)
             return jsonify({"ok": False, "error": "wrong_pin"}), 401
-        clear_login_fails(ip)
+        clear_login_fails(conn, ip)
         token = create_session(conn)
-        resp = jsonify({"ok": True, "pin_is_default": pin_is_default(conn)})
+        must_change = pin_is_default(conn)
+        resp = jsonify({
+            "ok": True,
+            "pin_is_default": must_change,
+            "must_change_pin": must_change,
+        })
         resp.set_cookie(
             SESSION_COOKIE, token,
             max_age=SESSION_DAYS * 86400,
-            httponly=True, samesite="Lax", path="/",
+            httponly=True, samesite="Lax", path="/", secure=cookie_secure(),
         )
         return resp
     finally:
@@ -342,7 +396,7 @@ def logout():
             conn.execute("DELETE FROM sessions WHERE token_hash=?", (token_hash,))
             conn.commit()
         resp = jsonify({"ok": True})
-        resp.delete_cookie(SESSION_COOKIE, path="/")
+        resp.delete_cookie(SESSION_COOKIE, path="/", secure=cookie_secure(), httponly=True, samesite="Lax")
         return resp
     finally:
         conn.close()
@@ -353,10 +407,12 @@ def session():
     conn = connect()
     try:
         authed = current_session_hash(conn) is not None
+        must_change = pin_is_default(conn) if authed else None
         return jsonify({
             "ok": True,
             "authenticated": authed,
-            "pin_is_default": pin_is_default(conn) if authed else None,
+            "pin_is_default": must_change,
+            "must_change_pin": must_change,
         })
     finally:
         conn.close()
@@ -375,6 +431,8 @@ def change_pin():
         new_pin = body.get("new_pin")
         if not isinstance(new_pin, str) or not re.fullmatch(r"\d{4,8}", new_pin):
             return jsonify({"ok": False, "error": "pin_must_be_4_to_8_digits"}), 400
+        if new_pin == DEFAULT_PIN:
+            return jsonify({"ok": False, "error": "pin_must_not_be_default"}), 400
         conn.execute(
             "INSERT INTO settings(key, value) VALUES('pin_hash', ?) "
             "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
@@ -384,7 +442,7 @@ def change_pin():
         keep = current_session_hash(conn)
         conn.execute("DELETE FROM sessions WHERE token_hash != ?", (keep,))
         conn.commit()
-        return jsonify({"ok": True, "pin_is_default": new_pin == DEFAULT_PIN})
+        return jsonify({"ok": True, "pin_is_default": False, "must_change_pin": False})
     finally:
         conn.close()
 
@@ -393,7 +451,7 @@ def change_pin():
 def list_profiles():
     conn = connect()
     try:
-        denied = require_auth(conn)
+        denied = require_pin_changed(conn)
         if denied:
             return denied
         rows = conn.execute("SELECT * FROM profiles ORDER BY id").fetchall()
@@ -406,7 +464,7 @@ def list_profiles():
 def create_profile():
     conn = connect()
     try:
-        denied = require_auth(conn)
+        denied = require_pin_changed(conn)
         if denied:
             return denied
         fields = clean_profile_fields(json_body())
@@ -427,7 +485,7 @@ def create_profile():
 def update_profile(profile_id: int):
     conn = connect()
     try:
-        denied = require_auth(conn)
+        denied = require_pin_changed(conn)
         if denied:
             return denied
         fields = clean_profile_fields(json_body(), partial=True)
@@ -451,7 +509,7 @@ def update_profile(profile_id: int):
 def delete_profile(profile_id: int):
     conn = connect()
     try:
-        denied = require_auth(conn)
+        denied = require_pin_changed(conn)
         if denied:
             return denied
         if not pin_matches(conn, json_body().get("pin")):
@@ -469,7 +527,7 @@ def delete_profile(profile_id: int):
 def get_progress(profile_id: int):
     conn = connect()
     try:
-        denied = require_auth(conn)
+        denied = require_pin_changed(conn)
         if denied:
             return denied
         if not conn.execute("SELECT 1 FROM profiles WHERE id=?", (profile_id,)).fetchone():
@@ -494,42 +552,55 @@ def get_progress(profile_id: int):
 def put_progress(profile_id: int):
     conn = connect()
     try:
-        denied = require_auth(conn)
+        denied = require_pin_changed(conn)
         if denied:
             return denied
-        if not conn.execute("SELECT 1 FROM profiles WHERE id=?", (profile_id,)).fetchone():
-            return jsonify({"ok": False, "error": "not_found"}), 404
         body = json_body()
         state = body.get("state")
         if not isinstance(state, dict):
             return jsonify({"ok": False, "error": "invalid_state"}), 400
+        base_version = body.get("base_version")
+        # bool은 int의 하위 타입이므로 명시적으로 제외한다.
+        if isinstance(base_version, bool) or not isinstance(base_version, int) or base_version < 0:
+            return jsonify({"ok": False, "error": "invalid_base_version"}), 400
         state_json = json.dumps(state, ensure_ascii=False)
         if len(state_json.encode()) > MAX_STATE_BYTES:
             return jsonify({"ok": False, "error": "state_too_large"}), 413
-        base_version = body.get("base_version")
-        row = conn.execute(
-            "SELECT state_json, version, updated_at FROM progress WHERE profile_id=?",
-            (profile_id,),
-        ).fetchone()
-        current_version = row["version"] if row else 0
-        if isinstance(base_version, int) and base_version != current_version:
-            return jsonify({
-                "ok": False,
-                "error": "version_conflict",
-                "state": json.loads(row["state_json"]) if row else None,
-                "version": current_version,
-                "updated_at": row["updated_at"] if row else None,
-            }), 409
-        new_version = current_version + 1
-        ts = now_iso()
-        conn.execute(
-            "INSERT INTO progress(profile_id, state_json, version, updated_at) VALUES(?, ?, ?, ?) "
-            "ON CONFLICT(profile_id) DO UPDATE SET state_json=excluded.state_json, "
-            "version=excluded.version, updated_at=excluded.updated_at",
-            (profile_id, state_json, new_version, ts),
-        )
-        conn.commit()
-        return jsonify({"ok": True, "version": new_version, "updated_at": ts})
+
+        # 버전 조회와 저장을 한 쓰기 트랜잭션으로 묶어, 동시에 들어온 저장이
+        # 같은 base_version으로 둘 다 성공하며 서로를 덮지 않게 한다.
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            if not conn.execute("SELECT 1 FROM profiles WHERE id=?", (profile_id,)).fetchone():
+                conn.rollback()
+                return jsonify({"ok": False, "error": "not_found"}), 404
+            row = conn.execute(
+                "SELECT state_json, version, updated_at FROM progress WHERE profile_id=?",
+                (profile_id,),
+            ).fetchone()
+            current_version = row["version"] if row else 0
+            if base_version != current_version:
+                conn.rollback()
+                return jsonify({
+                    "ok": False,
+                    "error": "version_conflict",
+                    "state": json.loads(row["state_json"]) if row else None,
+                    "version": current_version,
+                    "updated_at": row["updated_at"] if row else None,
+                }), 409
+            new_version = current_version + 1
+            ts = now_iso()
+            conn.execute(
+                "INSERT INTO progress(profile_id, state_json, version, updated_at) VALUES(?, ?, ?, ?) "
+                "ON CONFLICT(profile_id) DO UPDATE SET state_json=excluded.state_json, "
+                "version=excluded.version, updated_at=excluded.updated_at",
+                (profile_id, state_json, new_version, ts),
+            )
+            conn.commit()
+            return jsonify({"ok": True, "version": new_version, "updated_at": ts})
+        except Exception:
+            conn.rollback()
+            raise
     finally:
         conn.close()
 
