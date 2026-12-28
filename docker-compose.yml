@@ -1,0 +1,12 @@
+services:
+  my-first-hanja:
+    build: .
+    container_name: my-first-hanja
+    ports:
+      - "18091:8090"
+    volumes:
+      - ./data:/data
+    environment:
+      - TZ=Asia/Seoul
+      - DB_PATH=/data/hanja_dict.db
+    restart: unless-stopped

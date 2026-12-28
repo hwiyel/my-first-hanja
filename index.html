@@ -412,6 +412,100 @@
       border-radius: var(--t-btn-radius); background: var(--t-accent); color: #FFFFFF;
       font-family: 'Jua', 'Noto Sans KR', sans-serif; font-size: 16px;
     }
+
+    /* 로그인·아이 프로필 (서버 모드) */
+    #authOverlay {
+      position: fixed; inset: 0; z-index: 80; display: flex;
+      align-items: center; justify-content: center; padding: 16px;
+      background: var(--t-bg);
+    }
+    #authOverlay.hidden { display: none; }
+    .auth-panel {
+      background: var(--t-surface); color: var(--t-ink);
+      border-radius: var(--t-card-radius); box-shadow: var(--t-shadow);
+      width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto;
+      padding: 28px 24px; text-align: center; animation: modalIn .22s ease-out forwards;
+    }
+    .auth-panel h2 { font-family: 'Jua', 'Noto Sans KR', sans-serif; font-size: 26px; margin: 0 0 6px; }
+    .auth-panel .auth-sub { font-size: 14px; color: var(--t-ink-faint); margin: 0 0 20px; }
+    .pin-input {
+      width: 180px; text-align: center; font-size: 30px; letter-spacing: 10px;
+      padding: 12px 8px 12px 18px; border-radius: 16px; border: 2px solid var(--t-line);
+      background: var(--t-surface-soft); color: var(--t-ink); outline: none;
+    }
+    .pin-input:focus { border-color: var(--t-accent); }
+    .auth-error { color: #C62828; font-size: 13px; font-weight: 700; min-height: 20px; margin: 10px 0 0; }
+    .auth-main-btn {
+      width: 100%; min-height: 54px; margin-top: 14px; border: none; cursor: pointer;
+      border-radius: var(--t-btn-radius); background: var(--t-accent); color: #FFFFFF;
+      font-family: 'Jua', 'Noto Sans KR', sans-serif; font-size: 18px;
+    }
+    .auth-main-btn:disabled { opacity: .55; cursor: default; }
+    .profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; }
+    .profile-card {
+      position: relative; border: 3px solid transparent; cursor: pointer;
+      background: var(--t-surface-soft); border-radius: var(--t-card-radius);
+      padding: 18px 8px 14px; color: var(--t-ink);
+      transition: transform var(--t-motion), border-color var(--t-motion);
+    }
+    .profile-card:hover { transform: translateY(-3px); }
+    .profile-card .p-emoji {
+      width: 62px; height: 62px; margin: 0 auto 8px; border-radius: 999px;
+      display: flex; align-items: center; justify-content: center; font-size: 34px;
+    }
+    .profile-card .p-name { font-family: 'Jua', 'Noto Sans KR', sans-serif; font-size: 18px; }
+    .profile-card .p-meta { font-size: 12px; color: var(--t-ink-faint); margin-top: 2px; }
+    .profile-card .p-edit {
+      position: absolute; top: 6px; right: 6px; width: 32px; height: 32px;
+      border: none; border-radius: 999px; background: var(--t-surface);
+      cursor: pointer; font-size: 14px; color: var(--t-ink-faint);
+    }
+    .profile-add { border: 3px dashed var(--t-line); background: transparent; }
+    .profile-form { text-align: left; margin-top: 16px; }
+    .profile-form label { display: block; font-size: 12px; font-weight: 700; color: var(--t-ink-faint); margin: 12px 0 6px; }
+    .profile-form input[type="text"], .profile-form input[type="password"] {
+      width: 100%; box-sizing: border-box; padding: 12px 14px; font-size: 16px;
+      border-radius: 14px; border: 2px solid var(--t-line);
+      background: var(--t-surface-soft); color: var(--t-ink); outline: none;
+    }
+    .profile-form input:focus { border-color: var(--t-accent); }
+    .pick-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pick-btn {
+      width: 46px; height: 46px; border-radius: 999px; font-size: 24px; cursor: pointer;
+      border: 3px solid transparent; background: var(--t-surface-soft);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pick-btn.selected { border-color: var(--t-accent); }
+    .auth-sub-btn {
+      margin-top: 14px; background: none; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 700; color: var(--t-ink-faint); text-decoration: underline;
+    }
+    .auth-danger-btn {
+      width: 100%; min-height: 48px; margin-top: 10px; cursor: pointer;
+      border-radius: var(--t-btn-radius); border: 2px solid #E57373;
+      background: transparent; color: #C62828; font-weight: 700; font-size: 15px;
+    }
+    #profileChip {
+      display: none; align-items: center; gap: 6px; height: 44px; padding: 0 14px;
+      border-radius: var(--t-btn-radius); background: var(--t-surface-soft);
+      color: var(--t-ink); border: none; cursor: pointer;
+      font-family: 'Jua', 'Noto Sans KR', sans-serif; font-size: 15px;
+    }
+    #profileChip.show { display: flex; }
+    .settings-account { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--t-line); text-align: left; }
+    .settings-account h3 { font-family: 'Jua', 'Noto Sans KR', sans-serif; font-size: 17px; margin: 0 0 8px; }
+    .settings-account .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .settings-account button {
+      min-height: 44px; padding: 0 16px; border-radius: var(--t-btn-radius); cursor: pointer;
+      border: 2px solid var(--t-line); background: var(--t-surface-soft);
+      color: var(--t-ink); font-weight: 700; font-size: 14px;
+    }
+    .settings-account input {
+      width: 110px; padding: 10px 12px; font-size: 16px; text-align: center; letter-spacing: 4px;
+      border-radius: 12px; border: 2px solid var(--t-line);
+      background: var(--t-surface-soft); color: var(--t-ink); outline: none;
+    }
+    .settings-account .hint { font-size: 12px; color: var(--t-ink-faint); margin: 8px 0 0; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -458,6 +552,7 @@
             <span id="modeToggleIcon">🎯</span>
             <span id="modeToggleText">뜻 맞히기 퀴즈</span>
           </button>
+          <button id="profileChip" onclick="showProfileScreen()" title="아이 프로필 바꾸기" aria-label="아이 프로필 바꾸기"></button>
           <button id="settingsBtn" onclick="openSettings()" title="설정 (디자인 테마)" aria-label="설정 열기">⚙️</button>
         </div>
       </div>
@@ -843,7 +938,45 @@
       <h2>⚙️ 설정</h2>
       <p>디자인 테마를 골라 보세요. 고른 테마는 다음에 열어도 그대로 유지돼요.</p>
       <div id="themeOptions"></div>
+      <div id="accountSettings" class="settings-account" style="display:none">
+        <h3>👨‍👩‍👧 가족 계정</h3>
+        <div class="row">
+          <button onclick="closeSettings(); showProfileScreen()">아이 프로필 바꾸기</button>
+          <button onclick="logout()">로그아웃</button>
+        </div>
+        <h3 style="margin-top:18px">🔑 가족 PIN 바꾸기</h3>
+        <div class="row">
+          <input id="pinCurrent" type="password" inputmode="numeric" autocomplete="current-password" placeholder="지금 PIN" aria-label="지금 PIN">
+          <input id="pinNew" type="password" inputmode="numeric" autocomplete="new-password" placeholder="새 PIN" aria-label="새 PIN">
+          <button onclick="changePin()">바꾸기</button>
+        </div>
+        <p class="hint" id="pinChangeHint">숫자 4~8자리로 정해 주세요. 바꾸면 다른 기기는 로그아웃돼요.</p>
+      </div>
       <button class="settings-close" onclick="closeSettings()">닫기</button>
+    </div>
+  </div>
+
+
+  <!-- 로그인·아이 프로필 선택 (서버 모드에서만 표시) -->
+  <div id="authOverlay" class="hidden">
+    <div class="auth-panel" role="dialog" aria-modal="true" aria-label="로그인">
+      <div id="pinScreen">
+        <div style="font-size:44px">字</div>
+        <h2>나의 첫 그림 한자 사전</h2>
+        <p class="auth-sub">가족 PIN을 입력해 주세요.</p>
+        <form onsubmit="submitPin(event)">
+          <input id="pinInput" class="pin-input" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" aria-label="가족 PIN">
+          <p class="auth-error" id="pinError"></p>
+          <button class="auth-main-btn" id="pinSubmitBtn" type="submit">들어가기</button>
+        </form>
+      </div>
+      <div id="profileScreen" class="hidden">
+        <h2>누가 공부할까요?</h2>
+        <p class="auth-sub" id="profileSub">아이 프로필을 골라 주세요. 진도는 프로필마다 따로 저장돼요.</p>
+        <div class="profile-grid" id="profileGrid"></div>
+        <div id="profileFormWrap" class="hidden"></div>
+        <button class="auth-sub-btn" onclick="logout()">로그아웃</button>
+      </div>
     </div>
   </div>
 
@@ -1642,45 +1775,51 @@
       showOverlay: false,
     };
 
+    function serializeState() {
+      return {
+        learned: [...state.learned],
+        starred: [...state.starred],
+        speed: state.speed,
+        sfxOn: state.sfxOn,
+        bestScore: state.bestScore,
+        srs: state.srs,
+        wrongIds: [...state.wrongIds],
+        streak: state.streak,
+        daily: state.daily,
+        designTheme: state.designTheme,
+      };
+    }
+
+    function applyParsedState(parsed) {
+      parsed = parsed || {};
+      state.learned = new Set(parsed.learned || []);
+      state.starred = new Set(parsed.starred || []);
+      state.speed = parsed.speed === 0.72 ? 0.72 : 0.9;
+      state.sfxOn = parsed.sfxOn !== false;
+      state.bestScore = Number(parsed.bestScore) || 0;
+      state.srs = parsed.srs || {};
+      state.wrongIds = new Set(parsed.wrongIds || []);
+      state.streak = parsed.streak || { lastDate: '', count: 0 };
+      state.daily = parsed.daily || { date: '', ids: [] };
+      state.designTheme = DESIGN_THEMES.some(t => t.id === parsed.designTheme) ? parsed.designTheme : 'cellophane';
+      state.learned.forEach(id => {
+        if (!state.srs[id]) state.srs[id] = { stage: 3, due: addDaysStr(todayStr(), 1) };
+      });
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          state.learned = new Set(parsed.learned || []);
-          state.starred = new Set(parsed.starred || []);
-          state.speed = parsed.speed === 0.72 ? 0.72 : 0.9;
-          state.sfxOn = parsed.sfxOn !== false;
-          state.bestScore = Number(parsed.bestScore) || 0;
-          // v2 마이그레이션: 기존 외운/즐겨찾기는 그대로 두고 학습 기록만 새로 채움
-          state.srs = parsed.srs || {};
-          state.wrongIds = new Set(parsed.wrongIds || []);
-          state.streak = parsed.streak || { lastDate: '', count: 0 };
-          state.daily = parsed.daily || { date: '', ids: [] };
-          if (DESIGN_THEMES.some(t => t.id === parsed.designTheme)) state.designTheme = parsed.designTheme;
-          state.learned.forEach(id => {
-            if (!state.srs[id]) state.srs[id] = { stage: 3, due: addDaysStr(todayStr(), 1) };
-          });
-        }
+        if (raw) applyParsedState(JSON.parse(raw));
       } catch (e) {
         // iframe 샌드박스 등 localStorage 접근 불가 시 안전하게 무시
       }
     }
 
     function saveState() {
+      if (serverMode && currentProfile) { saveProgressSoon(); return; }
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          learned: [...state.learned],
-          starred: [...state.starred],
-          speed: state.speed,
-          sfxOn: state.sfxOn,
-          bestScore: state.bestScore,
-          srs: state.srs,
-          wrongIds: [...state.wrongIds],
-          streak: state.streak,
-          daily: state.daily,
-          designTheme: state.designTheme,
-        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeState()));
       } catch (e) {}
     }
 
@@ -2725,17 +2864,390 @@
       if (e.key === 'ArrowRight') navigateModal(1);
     });
 
+
     // =========================================================================
-    // 7. 초기화
+    // 6.5 서버 모드: 가족 PIN 로그인 + 아이 프로필 + 진도 동기화
+    //     서버(Docker)에서 열리면 PIN → 프로필 선택 → 앱 순서로 진행하고,
+    //     파일로 직접 열거나 서버가 없으면 기존 localStorage 단독 모드로 쓴다.
     // =========================================================================
-    window.addEventListener('load', () => {
-      loadState();
+    let serverMode = false;
+    let currentProfile = null;
+    let progressVersion = 0;
+    let saveTimer = null;
+    let saveInFlight = false;
+    let saveQueued = false;
+    const PROFILE_EMOJIS = ['🐣', '🦊', '🐰', '🐼', '🦁', '🐸', '🦄', '🚀', '⚽', '🎨'];
+    const PROFILE_COLORS = ['#FDE68A', '#FBCFE8', '#BFDBFE', '#BBF7D0', '#DDD6FE', '#FED7AA', '#A5F3FC', '#FECACA'];
+    let profileFormState = null;
+
+    function escapeHtml(t) {
+      return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        ...options,
+      });
+      let data = {};
+      try { data = await res.json(); } catch (e) {}
+      return { status: res.status, data };
+    }
+
+    function cacheKey(profileId) { return STORAGE_KEY + '_p' + profileId; }
+    function readCache(profileId) {
+      try { return JSON.parse(localStorage.getItem(cacheKey(profileId)) || 'null'); } catch (e) { return null; }
+    }
+    function writeCache(dirty) {
+      if (!currentProfile) return;
+      try {
+        localStorage.setItem(cacheKey(currentProfile.id), JSON.stringify({
+          state: serializeState(), baseVersion: progressVersion, dirty: !!dirty,
+        }));
+      } catch (e) {}
+    }
+
+    function showAuthScreen(which) {
+      document.getElementById('authOverlay').classList.remove('hidden');
+      document.getElementById('pinScreen').classList.toggle('hidden', which !== 'pin');
+      document.getElementById('profileScreen').classList.toggle('hidden', which !== 'profiles');
+      if (which === 'pin') setTimeout(() => document.getElementById('pinInput').focus(), 50);
+    }
+    function hideAuthScreen() { document.getElementById('authOverlay').classList.add('hidden'); }
+
+    async function submitPin(e) {
+      e.preventDefault();
+      const pin = document.getElementById('pinInput').value.trim();
+      const err = document.getElementById('pinError');
+      const btn = document.getElementById('pinSubmitBtn');
+      err.textContent = '';
+      btn.disabled = true;
+      try {
+        const { status, data } = await api('/api/login', { method: 'POST', body: JSON.stringify({ pin }) });
+        if (status === 200 && data.ok) {
+          document.getElementById('pinInput').value = '';
+          if (data.pin_is_default) showToast('기본 PIN(0000)이에요. 설정에서 가족 PIN을 바꿔 주세요 🔑');
+          await showProfileScreen();
+        } else if (status === 429) {
+          err.textContent = '시도가 너무 많아요. 5분 뒤에 다시 해 주세요.';
+        } else {
+          err.textContent = 'PIN이 맞지 않아요. 다시 확인해 주세요.';
+        }
+      } catch (ex) {
+        err.textContent = '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function showProfileScreen() {
+      if (currentProfile) { clearTimeout(saveTimer); await pushProgress(); }
+      showAuthScreen('profiles');
+      document.getElementById('profileFormWrap').classList.add('hidden');
+      profileFormState = null;
+      const grid = document.getElementById('profileGrid');
+      grid.innerHTML = '<p class="auth-sub">불러오는 중…</p>';
+      try {
+        const { status, data } = await api('/api/profiles');
+        if (status === 401) { showAuthScreen('pin'); return; }
+        const profiles = data.profiles || [];
+        document.getElementById('profileSub').textContent = profiles.length
+          ? '아이 프로필을 골라 주세요. 진도는 프로필마다 따로 저장돼요.'
+          : '아직 프로필이 없어요. 첫 아이 프로필을 만들어 주세요.';
+        grid.innerHTML = profiles.map(pr => `
+          <div class="profile-card" onclick="selectProfile(${pr.id})" role="button" tabindex="0"
+               onkeydown="if(event.key==='Enter')selectProfile(${pr.id})" aria-label="${escapeHtml(pr.name)} 프로필로 시작">
+            <button class="p-edit" onclick="event.stopPropagation(); openProfileForm(${pr.id})" title="프로필 수정" aria-label="${escapeHtml(pr.name)} 프로필 수정">✏️</button>
+            <div class="p-emoji" style="background:${escapeHtml(pr.color)}">${escapeHtml(pr.emoji)}</div>
+            <div class="p-name">${escapeHtml(pr.name)}</div>
+            <div class="p-meta">외운 한자 ${pr.learned_count}자</div>
+          </div>`).join('')
+          + `<button class="profile-card profile-add" onclick="openProfileForm(null)">
+               <div class="p-emoji" style="background:var(--t-surface-soft)">➕</div>
+               <div class="p-name">프로필 추가</div>
+               <div class="p-meta">새 아이 등록</div>
+             </button>`;
+        window._profiles = profiles;
+      } catch (ex) {
+        grid.innerHTML = '<p class="auth-sub">서버에 연결하지 못했어요. <button class="auth-sub-btn" onclick="showProfileScreen()">다시 시도</button></p>';
+      }
+    }
+
+    function openProfileForm(profileId) {
+      const existing = profileId ? (window._profiles || []).find(pr => pr.id === profileId) : null;
+      profileFormState = {
+        id: existing ? existing.id : null,
+        name: existing ? existing.name : '',
+        emoji: existing ? existing.emoji : PROFILE_EMOJIS[0],
+        color: existing ? existing.color : PROFILE_COLORS[0],
+      };
+      renderProfileForm();
+    }
+
+    function renderProfileForm() {
+      const f = profileFormState;
+      const wrap = document.getElementById('profileFormWrap');
+      wrap.classList.remove('hidden');
+      wrap.innerHTML = `
+        <div class="profile-form">
+          <label for="profileNameInput">이름</label>
+          <input id="profileNameInput" type="text" maxlength="20" value="${escapeHtml(f.name)}" placeholder="예: 첫째">
+          <label>그림</label>
+          <div class="pick-row">${PROFILE_EMOJIS.map(em =>
+            `<button class="pick-btn ${f.emoji === em ? 'selected' : ''}" onclick="pickProfileEmoji('${em}')" aria-label="그림 ${em}">${em}</button>`).join('')}</div>
+          <label>색</label>
+          <div class="pick-row">${PROFILE_COLORS.map(c =>
+            `<button class="pick-btn ${f.color === c ? 'selected' : ''}" style="background:${c}" onclick="pickProfileColor('${c}')" aria-label="색 ${c}"></button>`).join('')}</div>
+          <p class="auth-error" id="profileFormError"></p>
+          <button class="auth-main-btn" onclick="saveProfileForm()">${f.id ? '수정 저장' : '프로필 만들기'}</button>
+          <button class="auth-sub-btn" onclick="document.getElementById('profileFormWrap').classList.add('hidden')">취소</button>
+          ${f.id ? `
+          <label for="profileDeletePin">프로필 삭제 (진도도 함께 지워져요)</label>
+          <input id="profileDeletePin" type="password" inputmode="numeric" maxlength="8" placeholder="가족 PIN 입력" aria-label="삭제 확인 가족 PIN">
+          <button class="auth-danger-btn" onclick="deleteProfile()">프로필 삭제</button>` : ''}
+        </div>`;
+      document.getElementById('profileNameInput').focus();
+    }
+    function pickProfileEmoji(em) { profileFormState.name = document.getElementById('profileNameInput').value; profileFormState.emoji = em; renderProfileForm(); }
+    function pickProfileColor(c) { profileFormState.name = document.getElementById('profileNameInput').value; profileFormState.color = c; renderProfileForm(); }
+
+    async function saveProfileForm() {
+      const f = profileFormState;
+      const name = document.getElementById('profileNameInput').value.trim();
+      const err = document.getElementById('profileFormError');
+      if (!name) { err.textContent = '이름을 입력해 주세요.'; return; }
+      try {
+        const { status, data } = await api(f.id ? `/api/profiles/${f.id}` : '/api/profiles', {
+          method: f.id ? 'PATCH' : 'POST',
+          body: JSON.stringify({ name, emoji: f.emoji, color: f.color }),
+        });
+        if (data.ok) {
+          if (currentProfile && f.id === currentProfile.id) {
+            currentProfile = data.profile;
+            renderProfileChip();
+          }
+          showToast(f.id ? '프로필을 수정했어요.' : `${name} 프로필을 만들었어요 🎉`);
+          await showProfileScreen();
+        } else {
+          err.textContent = status === 401 ? '로그인이 풀렸어요. 다시 로그인해 주세요.' : '저장하지 못했어요.';
+          if (status === 401) showAuthScreen('pin');
+        }
+      } catch (ex) { err.textContent = '서버에 연결하지 못했어요.'; }
+    }
+
+    async function deleteProfile() {
+      const f = profileFormState;
+      const pin = document.getElementById('profileDeletePin').value.trim();
+      const err = document.getElementById('profileFormError');
+      if (!pin) { err.textContent = '삭제하려면 가족 PIN을 입력해 주세요.'; return; }
+      try {
+        const { status, data } = await api(`/api/profiles/${f.id}`, {
+          method: 'DELETE', body: JSON.stringify({ pin }),
+        });
+        if (data.ok) {
+          try { localStorage.removeItem(cacheKey(f.id)); } catch (e) {}
+          if (currentProfile && currentProfile.id === f.id) { currentProfile = null; renderProfileChip(); }
+          showToast('프로필을 삭제했어요.');
+          await showProfileScreen();
+        } else {
+          err.textContent = status === 401 ? 'PIN이 맞지 않아요.' : '삭제하지 못했어요.';
+        }
+      } catch (ex) { err.textContent = '서버에 연결하지 못했어요.'; }
+    }
+
+    function renderProfileChip() {
+      const chip = document.getElementById('profileChip');
+      if (serverMode && currentProfile) {
+        chip.textContent = `${currentProfile.emoji} ${currentProfile.name}`;
+        chip.classList.add('show');
+      } else {
+        chip.classList.remove('show');
+      }
+    }
+
+    function mergeProgress(local, remote) {
+      // 두 기기에서 동시에 공부한 경우: 외운/별표/오답은 합치고, SRS는 높은 단계 우선
+      const merged = { ...(remote || {}), ...(local || {}) };
+      const union = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+      merged.learned = union(local && local.learned, remote && remote.learned);
+      merged.starred = union(local && local.starred, remote && remote.starred);
+      merged.wrongIds = union(local && local.wrongIds, remote && remote.wrongIds);
+      merged.bestScore = Math.max((local && local.bestScore) || 0, (remote && remote.bestScore) || 0);
+      merged.srs = { ...((remote && remote.srs) || {}) };
+      Object.entries((local && local.srs) || {}).forEach(([id, v]) => {
+        if (!merged.srs[id] || (v.stage || 0) > (merged.srs[id].stage || 0)) merged.srs[id] = v;
+      });
+      const ls = (local && local.streak) || { count: 0 }, rs = (remote && remote.streak) || { count: 0 };
+      merged.streak = (ls.lastDate || '') >= (rs.lastDate || '') ? ls : rs;
+      const ld = (local && local.daily) || { date: '', ids: [] }, rd = (remote && remote.daily) || { date: '', ids: [] };
+      merged.daily = ld.date === rd.date
+        ? { date: ld.date, ids: union(ld.ids, rd.ids) }
+        : (ld.date > rd.date ? ld : rd);
+      return merged;
+    }
+
+    async function selectProfile(profileId) {
+      const profile = (window._profiles || []).find(pr => pr.id === profileId);
+      if (!profile) return;
+      currentProfile = profile;
+      const cache = readCache(profileId);
+      try {
+        const { status, data } = await api(`/api/profiles/${profileId}/progress`);
+        if (status === 401) { currentProfile = null; showAuthScreen('pin'); return; }
+        progressVersion = data.version || 0;
+        if (cache && cache.dirty && cache.baseVersion === progressVersion) {
+          applyParsedState(cache.state);
+          saveProgressSoon(0);
+        } else if (cache && cache.dirty && data.state) {
+          applyParsedState(mergeProgress(cache.state, data.state));
+          saveProgressSoon(0);
+        } else {
+          applyParsedState(data.state || {});
+          writeCache(false);
+        }
+      } catch (ex) {
+        // 오프라인: 로컬 캐시로 계속 공부하고, 연결되면 저장한다
+        progressVersion = cache ? (cache.baseVersion || 0) : 0;
+        applyParsedState(cache ? cache.state : {});
+        showToast('서버에 연결이 안 돼요. 이 기기에 저장해 둘게요.');
+      }
+      enterApp();
+    }
+
+    function enterApp() {
+      hideAuthScreen();
+      renderProfileChip();
       applyDesignTheme();
-      initTodayPicks();
       document.getElementById('speedLabel').textContent = state.speed === 0.9 ? '보통 0.9x' : '천천히 0.72x';
       document.getElementById('sfxIcon').textContent = state.sfxOn ? '🔔' : '🔕';
       document.getElementById('sfxLabel').textContent = state.sfxOn ? '효과음 ON' : '효과음 OFF';
+      switchMode('dict');
       renderAllDict();
+    }
+
+    function saveProgressSoon(delay = 800) {
+      writeCache(true);
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(pushProgress, delay);
+    }
+
+    async function pushProgress() {
+      if (!serverMode || !currentProfile) return;
+      if (saveInFlight) { saveQueued = true; return; }
+      saveInFlight = true;
+      const profileId = currentProfile.id;
+      try {
+        const { status, data } = await api(`/api/profiles/${profileId}/progress`, {
+          method: 'PUT',
+          body: JSON.stringify({ state: serializeState(), base_version: progressVersion }),
+        });
+        if (status === 200 && data.ok) {
+          progressVersion = data.version;
+          if (currentProfile && currentProfile.id === profileId) writeCache(false);
+        } else if (status === 409) {
+          // 다른 기기에서 먼저 저장됨: 병합해서 다시 저장
+          progressVersion = data.version || 0;
+          applyParsedState(mergeProgress(serializeState(), data.state || {}));
+          applyDesignTheme();
+          renderAllDict();
+          saveQueued = true;
+        } else if (status === 401) {
+          showToast('로그인이 풀렸어요. 다시 로그인해 주세요.');
+          showAuthScreen('pin');
+        }
+      } catch (ex) {
+        // 오프라인: 캐시에 dirty로 남아 있고 online 이벤트에서 재시도한다
+      } finally {
+        saveInFlight = false;
+        if (saveQueued) { saveQueued = false; saveProgressSoon(300); }
+      }
+    }
+    window.addEventListener('online', () => { if (serverMode && currentProfile) pushProgress(); });
+    window.addEventListener('beforeunload', () => {
+      if (serverMode && currentProfile) {
+        writeCache(true);
+        try {
+          fetch(`/api/profiles/${currentProfile.id}/progress`, {
+            method: 'PUT', credentials: 'same-origin', keepalive: true,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ state: serializeState(), base_version: progressVersion }),
+          });
+        } catch (e) {}
+      }
+    });
+
+    async function logout() {
+      if (serverMode && currentProfile) { writeCache(true); await pushProgress(); }
+      try { await api('/api/logout', { method: 'POST', body: '{}' }); } catch (e) {}
+      currentProfile = null;
+      renderProfileChip();
+      closeSettings();
+      showAuthScreen('pin');
+    }
+
+    async function changePin() {
+      const current = document.getElementById('pinCurrent').value.trim();
+      const next = document.getElementById('pinNew').value.trim();
+      const hint = document.getElementById('pinChangeHint');
+      if (!/^\d{4,8}$/.test(next)) { hint.textContent = '새 PIN은 숫자 4~8자리여야 해요.'; return; }
+      try {
+        const { status, data } = await api('/api/pin/change', {
+          method: 'POST', body: JSON.stringify({ current_pin: current, new_pin: next }),
+        });
+        if (data.ok) {
+          document.getElementById('pinCurrent').value = '';
+          document.getElementById('pinNew').value = '';
+          hint.textContent = 'PIN을 바꿨어요. 다른 기기는 로그아웃됐어요.';
+          showToast('가족 PIN을 바꿨어요 🔑');
+        } else {
+          hint.textContent = status === 401 ? '지금 PIN이 맞지 않아요.' : '바꾸지 못했어요.';
+        }
+      } catch (ex) { hint.textContent = '서버에 연결하지 못했어요.'; }
+    }
+
+    async function initServerMode() {
+      if (location.protocol === 'file:') return false;
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 2500);
+        const res = await fetch('/api/health', { credentials: 'same-origin', signal: ctrl.signal });
+        clearTimeout(timer);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.app !== 'my-first-hanja') return false;
+      } catch (e) {
+        return false;
+      }
+      serverMode = true;
+      document.getElementById('accountSettings').style.display = '';
+      try {
+        const { data } = await api('/api/session');
+        if (data.authenticated) {
+          if (data.pin_is_default) showToast('기본 PIN(0000)이에요. 설정에서 가족 PIN을 바꿔 주세요 🔑');
+          await showProfileScreen();
+        } else {
+          showAuthScreen('pin');
+        }
+      } catch (e) {
+        showAuthScreen('pin');
+      }
+      return true;
+    }
+
+    // =========================================================================
+    // 7. 초기화
+    // =========================================================================
+    window.addEventListener('load', async () => {
+      initTodayPicks();
+      const onServer = await initServerMode();
+      if (!onServer) {
+        loadState();
+        applyDesignTheme();
+        document.getElementById('speedLabel').textContent = state.speed === 0.9 ? '보통 0.9x' : '천천히 0.72x';
+        document.getElementById('sfxIcon').textContent = state.sfxOn ? '🔔' : '🔕';
+        document.getElementById('sfxLabel').textContent = state.sfxOn ? '효과음 ON' : '효과음 OFF';
+        renderAllDict();
+      }
     });
   </script>
   <footer style="text-align:center;padding:18px 12px 26px;font-size:12px;color:#9CA3AF;">🤖 author by muse</footer>
