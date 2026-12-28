@@ -1691,7 +1691,7 @@
     function todayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
     function addDaysStr(base, days) { const d = new Date(base + 'T00:00:00'); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
     function masteryOf(id) { return state.srs[id] ? state.srs[id].stage : 0; }
-    function masteryLabel(id) { return ['새 글자','연습 중','익숙함','완벽','완벽'][masteryOf(id)] || '새 글자'; }
+    function masteryLabel(id) { return ['새 글자','연습 중','익숙함','완벽','완벽','완벽'][masteryOf(id)] || '새 글자'; }
     function dueItems() {
       const t = todayStr();
       return HANJA_LIST.filter(h => state.wrongIds.has(h.id) || (state.srs[h.id] && state.srs[h.id].stage > 0 && state.srs[h.id].due <= t));
@@ -1708,7 +1708,7 @@
     function recordStudy(id, correct) {
       const cur = state.srs[id] || { stage: 0, due: todayStr() };
       if (correct) {
-        cur.stage = Math.min(4, cur.stage + 1);
+        cur.stage = Math.min(5, cur.stage + 1);
         cur.due = addDaysStr(todayStr(), [1,3,7,14,30][cur.stage - 1] || 30);
         state.wrongIds.delete(id);
       } else {
