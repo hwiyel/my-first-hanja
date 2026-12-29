@@ -340,6 +340,69 @@ def json_body() -> dict:
     return body if isinstance(body, dict) else {}
 
 
+def _is_int_list(value) -> bool:
+    return isinstance(value, list) and all(
+        isinstance(v, int) and not isinstance(v, bool) for v in value
+    )
+
+
+def valid_state(state) -> bool:
+    """클라이언트 serializeState() 형태를 검증한다. 모르는 키는 허용한다."""
+    if not isinstance(state, dict):
+        return False
+    for key in ("learned", "starred", "wrongIds"):
+        if key in state and not _is_int_list(state[key]):
+            return False
+    if "srs" in state:
+        if not isinstance(state["srs"], dict):
+            return False
+        for entry in state["srs"].values():
+            if not isinstance(entry, dict):
+                return False
+            if "stage" in entry and (
+                not isinstance(entry["stage"], int) or isinstance(entry["stage"], bool)
+            ):
+                return False
+            if "due" in entry and not isinstance(entry["due"], str):
+                return False
+    for key in ("bestScore", "speed"):
+        if key in state and (
+            not isinstance(state[key], (int, float)) or isinstance(state[key], bool)
+        ):
+            return False
+    if "sfxOn" in state and not isinstance(state["sfxOn"], bool):
+        return False
+    if "designTheme" in state and not isinstance(state["designTheme"], str):
+        return False
+    if "streak" in state:
+        streak = state["streak"]
+        if not isinstance(streak, dict):
+            return False
+        if "lastDate" in streak and not isinstance(streak["lastDate"], str):
+            return False
+        if "count" in streak and (
+            not isinstance(streak["count"], int) or isinstance(streak["count"], bool)
+        ):
+            return False
+    if "daily" in state:
+        daily = state["daily"]
+        if not isinstance(daily, dict):
+            return False
+        if "date" in daily and not isinstance(daily["date"], str):
+            return False
+        if "ids" in daily and not _is_int_list(daily["ids"]):
+            return False
+    return True
+
+
+def parse_state_json(raw):
+    try:
+        parsed = json.loads(raw)
+    except (ValueError, TypeError):
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
 def profile_dict(conn, row) -> dict:
     learned = 0
     prog = conn.execute(
@@ -348,10 +411,9 @@ def profile_dict(conn, row) -> dict:
     updated_at = None
     if prog:
         updated_at = prog["updated_at"]
-        try:
-            learned = len(json.loads(prog["state_json"]).get("learned") or [])
-        except (ValueError, AttributeError):
-            learned = 0
+        parsed = parse_state_json(prog["state_json"])
+        if parsed is not None and isinstance(parsed.get("learned"), list):
+            learned = len(parsed["learned"])
     return {
         "id": row["id"],
         "name": row["name"],
@@ -586,7 +648,8 @@ def get_progress(profile_id: int):
             return jsonify({"ok": True, "state": None, "version": 0, "updated_at": None})
         return jsonify({
             "ok": True,
-            "state": json.loads(row["state_json"]),
+            # 손상된 행이어도 500 대신 state=None으로 돌려 다시 저장할 수 있게 한다.
+            "state": parse_state_json(row["state_json"]),
             "version": row["version"],
             "updated_at": row["updated_at"],
         })
@@ -603,7 +666,7 @@ def put_progress(profile_id: int):
             return denied
         body = json_body()
         state = body.get("state")
-        if not isinstance(state, dict):
+        if not valid_state(state):
             return jsonify({"ok": False, "error": "invalid_state"}), 400
         base_version = body.get("base_version")
         # bool은 int의 하위 타입이므로 명시적으로 제외한다.
@@ -630,7 +693,7 @@ def put_progress(profile_id: int):
                 return jsonify({
                     "ok": False,
                     "error": "version_conflict",
-                    "state": json.loads(row["state_json"]) if row else None,
+                    "state": parse_state_json(row["state_json"]) if row else None,
                     "version": current_version,
                     "updated_at": row["updated_at"] if row else None,
                 }), 409
