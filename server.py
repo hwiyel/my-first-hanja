@@ -41,6 +41,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.exceptions import BadRequest, RequestEntityTooLarge, UnsupportedMediaType
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_DB_PATH = "/data/hanja_dict.db"
@@ -54,6 +55,21 @@ KST = timezone(timedelta(hours=9))
 
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
+
+
+def _trusted_proxy_hops() -> int:
+    try:
+        return max(0, int(os.environ.get("TRUSTED_PROXY_HOPS", "0").strip()))
+    except ValueError:
+        return 0
+
+
+TRUSTED_PROXY_HOPS = _trusted_proxy_hops()
+if TRUSTED_PROXY_HOPS:
+    # 명시한 프록시 단계만 신뢰한다. x_host는 신뢰하지 않는다.
+    app.wsgi_app = ProxyFix(
+        app.wsgi_app, x_for=TRUSTED_PROXY_HOPS, x_proto=TRUSTED_PROXY_HOPS, x_host=0
+    )
 
 _DB_INIT_LOCK = threading.RLock()
 _DB_READY: set[str] = set()
@@ -102,11 +118,21 @@ def init_db() -> None:
             CREATE TABLE IF NOT EXISTS login_failures (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 ip TEXT NOT NULL,
-                failed_at REAL NOT NULL
+                failed_at REAL NOT NULL,
+                scope TEXT NOT NULL DEFAULT 'login'
             );
             CREATE INDEX IF NOT EXISTS idx_login_failures_ip_time
                 ON login_failures(ip, failed_at);
             """
+        )
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(login_failures)")}
+        if "scope" not in cols:
+            conn.execute(
+                "ALTER TABLE login_failures ADD COLUMN scope TEXT NOT NULL DEFAULT 'login'"
+            )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_login_failures_scope_ip_time "
+            "ON login_failures(scope, ip, failed_at)"
         )
         conn.commit()
     finally:
@@ -218,25 +244,34 @@ def cookie_secure() -> bool:
     forced = os.environ.get("COOKIE_SECURE", "").strip().lower()
     if forced in ("1", "true", "yes", "on"):
         return True
-    forwarded_proto = request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower()
-    return bool(request.is_secure or forwarded_proto == "https")
+    # TRUSTED_PROXY_HOPS가 켜진 경우 ProxyFix가 X-Forwarded-Proto를
+    # request.is_secure에 반영한다. 꺼진 경우 전달 헤더는 신뢰하지 않는다.
+    return bool(request.is_secure)
 
 
-def _prune_login_failures(conn, ip: str, now: float) -> None:
+def client_ip() -> str:
+    return request.remote_addr or "unknown"
+
+
+def _prune_login_failures(conn, ip: str, now: float, scope: str) -> None:
     conn.execute(
-        "DELETE FROM login_failures WHERE ip=? AND failed_at <= ?",
-        (ip, now - LOGIN_WINDOW_SEC),
+        "DELETE FROM login_failures WHERE scope=? AND ip=? AND failed_at <= ?",
+        (scope, ip, now - LOGIN_WINDOW_SEC),
     )
 
 
-def login_rate_limited(conn, ip: str) -> bool:
-    """실패 기록을 SQLite에 두어 Gunicorn worker끼리 제한을 공유한다."""
+def login_rate_limited(conn, ip: str, scope: str = "login") -> bool:
+    """실패 기록을 SQLite에 두어 Gunicorn worker끼리 제한을 공유한다.
+
+    scope별로 분리해 로그인 잠금과 PIN 재확인 잠금이 서로를 막지 않는다.
+    """
     now = time.time()
     conn.execute("BEGIN IMMEDIATE")
     try:
-        _prune_login_failures(conn, ip, now)
+        _prune_login_failures(conn, ip, now, scope)
         row = conn.execute(
-            "SELECT COUNT(*) AS n FROM login_failures WHERE ip=?", (ip,)
+            "SELECT COUNT(*) AS n FROM login_failures WHERE scope=? AND ip=?",
+            (scope, ip),
         ).fetchone()
         conn.commit()
         return row["n"] >= LOGIN_MAX_FAILS
@@ -245,13 +280,14 @@ def login_rate_limited(conn, ip: str) -> bool:
         raise
 
 
-def record_login_fail(conn, ip: str) -> None:
+def record_login_fail(conn, ip: str, scope: str = "login") -> None:
     now = time.time()
     conn.execute("BEGIN IMMEDIATE")
     try:
-        _prune_login_failures(conn, ip, now)
+        _prune_login_failures(conn, ip, now, scope)
         conn.execute(
-            "INSERT INTO login_failures(ip, failed_at) VALUES(?, ?)", (ip, now)
+            "INSERT INTO login_failures(ip, failed_at, scope) VALUES(?, ?, ?)",
+            (ip, now, scope),
         )
         conn.commit()
     except Exception:
@@ -259,8 +295,8 @@ def record_login_fail(conn, ip: str) -> None:
         raise
 
 
-def clear_login_fails(conn, ip: str) -> None:
-    conn.execute("DELETE FROM login_failures WHERE ip=?", (ip,))
+def clear_login_fails(conn, ip: str, scope: str = "login") -> None:
+    conn.execute("DELETE FROM login_failures WHERE scope=? AND ip=?", (scope, ip))
     conn.commit()
 
 
@@ -361,7 +397,7 @@ def health():
 
 @app.post("/api/login")
 def login():
-    ip = request.remote_addr or "unknown"
+    ip = client_ip()
     conn = connect()
     try:
         if login_rate_limited(conn, ip):
@@ -425,9 +461,14 @@ def change_pin():
         denied = require_auth(conn)
         if denied:
             return denied
+        ip = client_ip()
+        if login_rate_limited(conn, ip, scope="change_pin"):
+            return jsonify({"ok": False, "error": "too_many_attempts"}), 429
         body = json_body()
         if not pin_matches(conn, body.get("current_pin")):
+            record_login_fail(conn, ip, scope="change_pin")
             return jsonify({"ok": False, "error": "wrong_pin"}), 401
+        clear_login_fails(conn, ip, scope="change_pin")
         new_pin = body.get("new_pin")
         if not isinstance(new_pin, str) or not re.fullmatch(r"\d{4,8}", new_pin):
             return jsonify({"ok": False, "error": "pin_must_be_4_to_8_digits"}), 400
@@ -512,8 +553,13 @@ def delete_profile(profile_id: int):
         denied = require_pin_changed(conn)
         if denied:
             return denied
+        ip = client_ip()
+        if login_rate_limited(conn, ip, scope="delete_profile"):
+            return jsonify({"ok": False, "error": "too_many_attempts"}), 429
         if not pin_matches(conn, json_body().get("pin")):
+            record_login_fail(conn, ip, scope="delete_profile")
             return jsonify({"ok": False, "error": "wrong_pin"}), 401
+        clear_login_fails(conn, ip, scope="delete_profile")
         cur = conn.execute("DELETE FROM profiles WHERE id=?", (profile_id,))
         conn.commit()
         if cur.rowcount == 0:
