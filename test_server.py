@@ -72,3 +72,62 @@ class PinRateLimitTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProgressStateValidationTest(unittest.TestCase):
+    def setUp(self):
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.unlink(path)
+        os.environ["DB_PATH"] = path
+        server._DB_READY.clear()
+        server.ensure_db()
+        self.client = server.app.test_client()
+        self.client.post("/api/login", json={"pin": "0000"})
+        self.client.post("/api/pin/change", json={"current_pin": "0000", "new_pin": "1234"})
+        self.profile = self.client.post("/api/profiles", json={"name": "아이"}).get_json()["profile"]
+
+    def test_invalid_learned_rejected_and_list_survives(self):
+        resp = self.client.put(
+            f"/api/profiles/{self.profile['id']}/progress",
+            json={"state": {"learned": 5}, "base_version": 0},
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.get_json()["error"], "invalid_state")
+        self.assertEqual(self.client.get("/api/profiles").status_code, 200)
+
+    def test_valid_state_saved_and_bad_shapes_rejected(self):
+        state = {
+            "learned": [1, 2], "starred": [], "wrongIds": [3],
+            "srs": {"1": {"stage": 2, "due": "2026-12-30"}},
+            "bestScore": 10, "speed": 0.9, "sfxOn": True,
+            "streak": {"lastDate": "2026-12-29", "count": 1},
+            "daily": {"date": "2026-12-29", "ids": [1]},
+            "designTheme": "dk",
+        }
+        resp = self.client.put(
+            f"/api/profiles/{self.profile['id']}/progress",
+            json={"state": state, "base_version": 0},
+        )
+        self.assertEqual(resp.status_code, 200)
+        for bad in ({"srs": []}, {"bestScore": "10"}, {"daily": {"ids": "1"}},
+                    {"learned": [True]}, {"streak": {"count": "1"}}):
+            resp = self.client.put(
+                f"/api/profiles/{self.profile['id']}/progress",
+                json={"state": bad, "base_version": 1},
+            )
+            self.assertEqual(resp.status_code, 400, bad)
+
+    def test_corrupt_stored_state_does_not_500(self):
+        conn = server.connect()
+        conn.execute(
+            "INSERT INTO progress(profile_id, state_json, version, updated_at) VALUES(?, ?, 1, ?)",
+            (self.profile["id"], '{"learned": 5}', server.now_iso()),
+        )
+        conn.commit()
+        conn.close()
+        resp = self.client.get("/api/profiles")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.get_json()["profiles"][0]["learned_count"], 0)
+        resp = self.client.get(f"/api/profiles/{self.profile['id']}/progress")
+        self.assertEqual(resp.status_code, 200)
