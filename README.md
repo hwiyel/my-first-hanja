@@ -32,16 +32,21 @@ docker compose up -d
 처음 열면 가족 PIN 입력 → 새 PIN 설정 → 아이 프로필 만들기/선택 순서로 진행합니다.
 기본 PIN(`0000`) 상태에서는 PIN 변경과 로그아웃 외의 기능을 서버에서도 막습니다.
 PIN은 해시로만 저장되고, 로그인 실패 기록은 SQLite에 남아 반복 실패하면 잠시 막힙니다.
-프로필 삭제와 PIN 변경은 PIN 재확인이 필요합니다.
+프로필 삭제와 PIN 변경은 PIN 재확인이 필요하고, 재확인 실패도 로그인처럼
+IP·용도별로 횟수 제한이 걸립니다.
 
 ### 외부에서 접속할 때 (HTTPS 권장)
 
 집 내부망에서 `http://<서버 IP>:18091`로 쓰는 것을 기본으로 합니다. 이 경우
 세션 쿠키에 `Secure`를 붙이지 않아 HTTP 로그인이 깨지지 않습니다. 인터넷에서
 접속할 수 있게 열 때는 리버스 프록시(Caddy, Nginx, Cloudflare Tunnel 등)로
-HTTPS를 적용하세요. HTTPS 요청(또는 `X-Forwarded-Proto: https`)에서는 세션
-쿠키에 `Secure`가 자동으로 붙습니다. 프록시 뒤에서 강제하려면
-`COOKIE_SECURE=1` 환경변수를 설정하세요(예: `COOKIE_SECURE=1 docker compose up -d`).
+HTTPS를 적용하세요. 리버스 프록시 뒤에서는 실제 클라이언트 IP로 로그인
+실패 제한을 나누고 `X-Forwarded-Proto`를 신뢰하기 위해 프록시 단계 수를
+명시해야 합니다(프록시 1단계 예: `TRUSTED_PROXY_HOPS=1 docker compose up -d`,
+`.env`에 `TRUSTED_PROXY_HOPS=1`로 넣어도 됩니다). 이 값을 켜면 HTTPS 요청에서
+세션 쿠키에 `Secure`가 자동으로 붙습니다. 직접 접속 환경에서는 켜지 마세요.
+`X-Forwarded-For` 위조로 로그인 제한을 우회할 수 있습니다. 프록시 뒤에서
+강제하려면 `COOKIE_SECURE=1` 환경변수도 설정할 수 있습니다.
 단, `COOKIE_SECURE=1`인 상태에서는 HTTP 주소로 로그인할 수 없습니다.
 
 ### 백업
